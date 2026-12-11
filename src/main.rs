@@ -16,9 +16,8 @@ use utils::{Location, Vertex, filer::Filer, print::*};
 pub mod compiler;
 use compiler::compile;
 
+use crate::utils::GPUPrimitives;
 use crate::utils::lora::LoraCommandContext;
-
-const RESOLUTION: f32 = 100.;
 
 #[derive(Parser, Debug)]
 #[command(name = "lora")]
@@ -67,6 +66,22 @@ impl GPUView {
     }
 }
 
+pub struct View {
+    pub scale: (f32, f32),
+    pub position: (f32, f32),
+    pub rotation: f32,
+}
+
+impl View {
+    pub fn new() -> Self {
+        Self {
+            scale: (100., 100.),
+            position: (0., 0.),
+            rotation: 0.,
+        }
+    }
+}
+
 struct State {
     argus: Args,
 
@@ -83,6 +98,7 @@ struct State {
     primitive_pipeline: wgpu::RenderPipeline,
 
     window: Arc<Window>,
+    view: View,
     gpu_view: GPUView,
     gpu_view_buffer: wgpu::Buffer,
     gpu_view_bind_group: wgpu::BindGroup,
@@ -124,11 +140,8 @@ impl State {
         let cap = surface.get_capabilities(&adapter);
         let surface_format = cap.formats[0].add_srgb_suffix();
 
+        let mut view: View = View::new();
         let mut gpu_view: GPUView = GPUView::new();
-        gpu_view.scale = [
-            size.width as f32 / RESOLUTION,
-            size.height as f32 / RESOLUTION,
-        ];
 
         let gpu_view_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Viewport Buffer"),
@@ -252,7 +265,7 @@ impl State {
 
         let primitive_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Primitive Buffer"),
-            size: (12304) as u64,
+            size: size_of::<GPUPrimitives>() as u64,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -336,6 +349,7 @@ impl State {
             queue: &queue,
             window: window.as_ref(),
             texture_bind_layout: &texture_bind_layout,
+            view: &mut view,
             gpu_view: &mut gpu_view,
             delta: &mut delta,
             size: &mut size,
@@ -358,6 +372,7 @@ impl State {
             primitive_pipeline,
 
             window,
+            view,
             gpu_view,
             gpu_view_buffer,
             gpu_view_bind_group,
@@ -413,8 +428,6 @@ impl State {
     fn resize(&mut self, new_size: winit::dpi::PhysicalSize<u32>) {
         self.size = new_size;
         self.configure_surface();
-        let size: [u32; 2] = [self.size.width, self.size.height];
-        self.gpu_view.scale = [size[0] as f32 / RESOLUTION, size[1] as f32 / RESOLUTION];
     }
 
     fn keyboard_inputs(&mut self, key: String, state: bool) {
@@ -423,6 +436,7 @@ impl State {
             queue: &self.queue,
             window: self.window.as_ref(),
             texture_bind_layout: &self.texture_bind_layout,
+            view: &mut self.view,
             gpu_view: &mut self.gpu_view,
             delta: &mut self.delta,
             size: &mut self.size,
@@ -436,6 +450,7 @@ impl State {
             queue: &self.queue,
             window: self.window.as_ref(),
             texture_bind_layout: &self.texture_bind_layout,
+            view: &mut self.view,
             gpu_view: &mut self.gpu_view,
             delta: &mut self.delta,
             size: &mut self.size,
@@ -449,6 +464,7 @@ impl State {
             queue: &self.queue,
             window: self.window.as_ref(),
             texture_bind_layout: &self.texture_bind_layout,
+            view: &mut self.view,
             gpu_view: &mut self.gpu_view,
             delta: &mut self.delta,
             size: &mut self.size,
@@ -462,6 +478,7 @@ impl State {
             queue: &self.queue,
             window: self.window.as_ref(),
             texture_bind_layout: &self.texture_bind_layout,
+            view: &mut self.view,
             gpu_view: &mut self.gpu_view,
             delta: &mut self.delta,
             size: &mut self.size,
@@ -510,6 +527,16 @@ impl State {
         self.gpu_view.time[1] = chrono::Utc::now()
             .signed_duration_since(self.last_time)
             .as_seconds_f32();
+
+        self.gpu_view.position = [
+            self.view.position.0 / self.view.scale.0,
+            self.view.position.1 / self.view.scale.1,
+        ];
+        self.gpu_view.scale = [
+            self.size.width as f32 / self.view.scale.0,
+            self.size.height as f32 / self.view.scale.1,
+        ];
+
         self.queue.write_buffer(
             &self.gpu_view_buffer,
             0,
@@ -523,6 +550,7 @@ impl State {
             queue: &self.queue,
             window: self.window.as_ref(),
             texture_bind_layout: &self.texture_bind_layout,
+            view: &mut self.view,
             gpu_view: &mut self.gpu_view,
             delta: &mut self.delta,
             size: &mut self.size,
@@ -536,10 +564,10 @@ impl State {
         self.engine.primitive_prerender(&self.primitive_buffer, ctx);
 
         renderpass.draw(0..3, 0..1);
-        self.engine.font_render(&mut renderpass, self.window.scale_factor() as f32, ctx);
+        self.engine
+            .font_render(&mut renderpass, self.window.scale_factor() as f32, ctx);
 
         drop(renderpass);
-
 
         self.queue.submit(Some(encoder.finish()));
         self.window.pre_present_notify();
@@ -554,6 +582,7 @@ impl State {
             queue: &self.queue,
             window: self.window.as_ref(),
             texture_bind_layout: &self.texture_bind_layout,
+            view: &mut self.view,
             gpu_view: &mut self.gpu_view,
             delta: &mut self.delta,
             size: &mut self.size,

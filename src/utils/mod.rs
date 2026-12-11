@@ -10,11 +10,8 @@ use image::EncodableLayout;
 use transform::Vector2;
 
 use crate::content::{
-    border::LoraBorderRef,
-    collider::LoraColliderRef,
-    shape::LoraShapeRef,
-    sound::LoraSoundRef,
-    spawner::{LoraObjectRef, LoraSpawnerRef},
+    border::LoraBorderRef, collider::LoraColliderRef, object::LoraObjectRef, shape::LoraShapeRef,
+    sound::LoraSoundRef, spawner::LoraSpawnerRef,
 };
 
 pub enum LoraToMainCommand {
@@ -39,11 +36,16 @@ pub enum LoraToMainCommand {
         x: f32,
         y: f32,
     },
+    SetCameraScale {
+        w: f32,
+        h: f32,
+    },
     GetWindowSize,
     GetKeyPressed {
         key: String,
     },
     GetCameraPosition,
+    GetCameraScale,
     NewImage {
         image: String,
         scale: f32,
@@ -212,6 +214,7 @@ pub enum MainToLoraCommand {
     ReturnGetWindowSize { w: u32, h: u32 },
     ReturnKeyPressed { key: bool },
     ReturnCameraPosition { x: f32, y: f32 },
+    ReturnCameraScale { w: f32, h: f32 },
     ReturnNewImage { image: LoraShapeRef },
     ReturnNewBorder { border: LoraBorderRef },
     ReturnNewShape { shape: LoraShapeRef },
@@ -377,8 +380,9 @@ impl Primitive {
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct GPUPrimitives {
     pub count: u32,
-    pub _pad: u32,
+    pub _pad: [u32; 3],
     pub scale: [f32; 2],
+    pub position: [f32; 2],
     pub data: [Primitive; 256],
 }
 
@@ -386,8 +390,9 @@ impl GPUPrimitives {
     pub fn from_vec(size: u32, data: &[Primitive]) -> Self {
         let mut primitives = GPUPrimitives {
             count: size,
-            _pad: 0,
+            _pad: [0, 0, 0],
             scale: [0., 0.],
+            position: [0., 0.],
             data: [Primitive {
                 xywh: [0., 0., 0., 0.],
                 angle: 0.,

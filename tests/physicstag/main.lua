@@ -9,42 +9,44 @@ function lora.load()
 
     PlayerShape = lora.new.mesh({
         { 0.,   0.,   0., 0., 1., 0., 0., 1. },
-        { -6.4, 25.6, 0., 0., 1., 0., 0., 1. },
-        { 32.,  0.,   0., 0., 1., 0., 0., 1. },
-        { 16,   40,   0., 0., 1., 0., 0., 1. },
-        { 38.4, 25.6, 0., 0., 1., 0., 0., 1. },
+        { -6.4/100, 25.6/100, 0., 0., 1., 0., 0., 1. },
+        { 32/100,  0.,   0., 0., 1., 0., 0., 1. },
+        { 16/100,   40/100,   0., 0., 1., 0., 0., 1. },
+        { 38.4/100, 25.6/100, 0., 0., 1., 0., 0., 1. },
     }, { 0, 1, 2, 3, 4 })
     -- PlayerShape = lora.new.shape("rectangle", 48, 48, {1, 0, 0, 0})
     PlayerCollider = lora.new.collider(PlayerShape, "dynamic")
     PlayerSpawner = lora.new.spawner(PlayerShape, PlayerCollider)
-    PlayerObject = PlayerSpawner:spawn(200, 100, 0)
+    PlayerObject = PlayerSpawner:spawn(200/100, 100/100, 0)
 
     PlayertwoShape = lora.new.mesh({
         { 0.,   0.,   0., 0., 0., 1., 0., 1. },
-        { -6.4, 25.6, 0., 0., 0., 1., 0., 1. },
-        { 32.,  0.,   0., 0., 0., 1., 0., 1. },
-        { 16,   40,   0., 0., 0., 1., 0., 1. },
-        { 38.4, 25.6, 0., 0., 0., 1., 0., 1. },
+        { -6.4/100, 25.6/100, 0., 0., 0., 1., 0., 1. },
+        { 32/100,  0.,   0., 0., 0., 1., 0., 1. },
+        { 16/100,   40/100,   0., 0., 0., 1., 0., 1. },
+        { 38.4/100, 25.6/100, 0., 0., 0., 1., 0., 1. },
     }, { 0, 1, 2, 3, 4 })
     -- PlayertwoShape = lora.new.shape("rectangle", 48, 48, {0, 1, 0, 0})
     PlayertwoCollider = lora.new.collider(PlayertwoShape, "dynamic")
     PlayertwoSpawner = lora.new.spawner(PlayertwoShape, PlayertwoCollider)
-    PlayertwoObject = PlayertwoSpawner:spawn(2360, 100, 0)
+    PlayertwoObject = PlayertwoSpawner:spawn((1920-200)/100, 100/100, 0)
 
     MapBorder = lora.new.border({
         { 0,    0 },
-        { 3024, 0 },
-        { 3024, 1964 },
-        { 0,    1964 },
+        { 1920/100, 0 },
+        { 1920/100, 1200/100 },
+        { 0,    1200/100 },
         { 0,    0 },
     })
 end
 
 function lora.resized(x, y)
-    lora.set.camera.position(x, y)
 end
 
 function lora.keypressed(key)
+    if key == "g" then
+        lora.set.camera.position(100, 100)
+    end
     if key == "w" then
         if not PlayerJumped then
             PlayerObject:impulse(0, 5)

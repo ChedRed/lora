@@ -1,5 +1,6 @@
 pub mod border;
 pub mod collider;
+pub mod object;
 pub mod shape;
 pub mod sound;
 pub mod spawner;
@@ -34,13 +35,13 @@ use winit::event::{
 };
 
 use crate::{
-    RESOLUTION,
     content::{
         border::{LoraBorder, LoraBorderRef},
         collider::{LoraCollider, LoraColliderRef},
+        object::LoraObjectRef,
         shape::{LoraShape, LoraShapeRef},
         sound::{LoraSound, LoraSoundRef},
-        spawner::{LoraObjectRef, LoraSpawner, LoraSpawnerRef},
+        spawner::{LoraSpawner, LoraSpawnerRef},
         text::LoraText,
     },
     utils::{
@@ -401,7 +402,8 @@ impl Engine {
 
         let mut primitive_box: GPUPrimitives =
             GPUPrimitives::from_vec(self.primitives.len() as u32, &self.primitives);
-        primitive_box.scale = [ctx.size.width as f32, ctx.size.height as f32];
+        primitive_box.scale = [ctx.gpu_view.scale[0], ctx.gpu_view.scale[1]];
+        primitive_box.position = [ctx.gpu_view.position[0], ctx.gpu_view.position[1]];
         self.primitives.clear();
 
         ctx.queue
@@ -490,7 +492,11 @@ impl Engine {
                 _ = self.lora_rtrn.send(MainToLoraCommand::Return);
             }
             LoraToMainCommand::SetCameraPosition { x, y } => {
-                ctx.gpu_view.position = [x / RESOLUTION, y / RESOLUTION];
+                ctx.view.position = (x, y);
+                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+            }
+            LoraToMainCommand::SetCameraScale { w, h } => {
+                ctx.view.scale = (w, h);
                 _ = self.lora_rtrn.send(MainToLoraCommand::Return);
             }
             LoraToMainCommand::GetWindowSize => {
@@ -508,16 +514,22 @@ impl Engine {
                 _ = self
                     .lora_rtrn
                     .send(MainToLoraCommand::ReturnCameraPosition {
-                        x: ctx.gpu_view.position[0] * RESOLUTION,
-                        y: ctx.gpu_view.position[1] / RESOLUTION,
+                        x: ctx.view.position.0,
+                        y: ctx.view.position.1,
                     });
+            }
+            LoraToMainCommand::GetCameraScale => {
+                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnCameraScale {
+                    w: ctx.view.scale.0,
+                    h: ctx.view.scale.1,
+                });
             }
             LoraToMainCommand::NewBorder { points, indices } => {
                 let mut vertices: Vec<Vec2> = Vec::new();
                 for point in points {
                     vertices.push(Vec2 {
-                        x: point[0] / RESOLUTION,
-                        y: point[1] / RESOLUTION,
+                        x: point[0],
+                        y: point[1],
                     });
                 }
 
@@ -544,7 +556,7 @@ impl Engine {
                 let mut vertices: Vec<Vertex> = Vec::new();
                 let mut indices: Vec<u32> = Vec::new();
 
-                let new_scale = scale / RESOLUTION;
+                let new_scale = scale;
                 let (image_bytes, image_scale) = get_image(self.filer.read_file(image).unwrap());
                 vertices.push(Vertex {
                     position: [0., 0.],
@@ -597,17 +609,17 @@ impl Engine {
                         color,
                     });
                     vertices.push(Vertex {
-                        position: [w / RESOLUTION, 0.],
+                        position: [w, 0.],
                         uv: [1., 0.],
                         color,
                     });
                     vertices.push(Vertex {
-                        position: [0., h / RESOLUTION],
+                        position: [0., h],
                         uv: [0., 1.],
                         color,
                     });
                     vertices.push(Vertex {
-                        position: [w / RESOLUTION, h / RESOLUTION],
+                        position: [w, h],
                         uv: [1., 1.],
                         color,
                     });
@@ -623,12 +635,12 @@ impl Engine {
                         color,
                     });
                     vertices.push(Vertex {
-                        position: [w / RESOLUTION, 0.],
+                        position: [w, 0.],
                         uv: [1., 0.],
                         color,
                     });
                     vertices.push(Vertex {
-                        position: [0., h / RESOLUTION],
+                        position: [0., h],
                         uv: [0., 1.],
                         color,
                     });
@@ -651,7 +663,7 @@ impl Engine {
                 let mut new_vertices: Vec<Vertex> = Vec::new();
                 for vertex in vertices {
                     new_vertices.push(Vertex {
-                        position: [vertex[0] / RESOLUTION, vertex[1] / RESOLUTION],
+                        position: [vertex[0], vertex[1]],
                         uv: [vertex[2], vertex[3]],
                         color: [vertex[4], vertex[5], vertex[6], vertex[7]],
                     });
@@ -753,8 +765,8 @@ impl Engine {
 
                 spawner.spawn(
                     self.uuid,
-                    x / RESOLUTION - center.0,
-                    y / RESOLUTION - center.1,
+                    x - center.0,
+                    y - center.1,
                     r.to_radians(),
                     &mut self.rigidbodies,
                     &mut self.colliders,
@@ -772,10 +784,7 @@ impl Engine {
             LoraToMainCommand::BorderSetPosition { uuid, x, y } => {
                 let border: &mut LoraBorder = self.lora_borders.get_mut(&uuid).unwrap();
                 let body = self.rigidbodies.get_mut(border.rigidhandle).unwrap();
-                body.set_next_kinematic_translation(Vec2 {
-                    x: x / RESOLUTION,
-                    y: y / RESOLUTION,
-                });
+                body.set_next_kinematic_translation(Vec2 { x, y });
                 _ = self.lora_rtrn.send(MainToLoraCommand::Return);
             }
             LoraToMainCommand::BorderSetAngle { uuid, r } => {
@@ -791,7 +800,7 @@ impl Engine {
                 let border: &mut LoraBorder = self.lora_borders.get_mut(&uuid).unwrap();
                 let body = self.rigidbodies.get_mut(border.rigidhandle).unwrap();
                 let preposition = body.next_position().translation();
-                let position: [f32; 2] = [preposition.x * RESOLUTION, preposition.y * RESOLUTION];
+                let position: [f32; 2] = [preposition.x, preposition.y];
                 _ = self
                     .lora_rtrn
                     .send(MainToLoraCommand::ReturnBorderGetPosition { position });
@@ -839,19 +848,13 @@ impl Engine {
                     let mut n_y = y;
 
                     if !c.contains("x") {
-                        n_x = oldpos.x * RESOLUTION;
+                        n_x = oldpos.x;
                     }
                     if !c.contains("y") {
-                        n_y = oldpos.y * RESOLUTION;
+                        n_y = oldpos.y;
                     }
 
-                    body.set_translation(
-                        Vector2 {
-                            x: n_x / RESOLUTION,
-                            y: n_y / RESOLUTION,
-                        },
-                        true,
-                    );
+                    body.set_translation(Vector2 { x: n_x, y: n_y }, true);
                 }
                 _ = self.lora_rtrn.send(MainToLoraCommand::Return);
             }
@@ -872,16 +875,16 @@ impl Engine {
                     let mut n_y = y;
 
                     if !c.contains("x") {
-                        n_x = body.center_of_mass().x * RESOLUTION;
+                        n_x = body.center_of_mass().x;
                     }
                     if !c.contains("y") {
-                        n_y = body.center_of_mass().y * RESOLUTION;
+                        n_y = body.center_of_mass().y;
                     }
 
                     body.set_translation(
                         Vector2 {
-                            x: n_x / RESOLUTION - pre_position.x + pre_translation.x,
-                            y: n_y / RESOLUTION - pre_position.y + pre_translation.y,
+                            x: n_x - pre_position.x + pre_translation.x,
+                            y: n_y - pre_position.y + pre_translation.y,
                         },
                         true,
                     );
@@ -942,8 +945,8 @@ impl Engine {
                 let object: &RigidBodyHandle = spawner.rigidhandles.get(&uuid).unwrap();
                 if let Some(body) = self.rigidbodies.get_mut(*object) {
                     let pre_position = body.translation();
-                    position[0] = pre_position.x * RESOLUTION;
-                    position[1] = pre_position.y * RESOLUTION;
+                    position[0] = pre_position.x;
+                    position[1] = pre_position.y;
                 }
                 _ = self
                     .lora_rtrn
@@ -955,8 +958,8 @@ impl Engine {
                 let object: &RigidBodyHandle = spawner.rigidhandles.get(&uuid).unwrap();
                 if let Some(body) = self.rigidbodies.get_mut(*object) {
                     let pre_position = body.center_of_mass();
-                    position[0] = pre_position.x * RESOLUTION;
-                    position[1] = pre_position.y * RESOLUTION;
+                    position[0] = pre_position.x;
+                    position[1] = pre_position.y;
                 }
                 _ = self
                     .lora_rtrn

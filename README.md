@@ -31,6 +31,7 @@ Functions with '=' or '-' are implemented, with '-' meaning untested.
 [=] lora.new.spawner(shape: lora.Shape | nil, collider: lora.Collider | nil) -> lora.Spawner
 [=] lora.new.sound(sound: string) -> lora.Sound
 [ ] lora.new.text(data: string, position: table[x: number, y: number], bounds: table[x: number, y: number, w: number, h: number] | nil, size: f32, color: u32, wrap: "word"|"char"|"both" | nil) -> lora.Text
+lora.new.network.client()
 
 [=] lora.draw.line(x1: number, y1: number, x2: number, y2: number, color: number[]) -> nil
 [=] lora.draw.circle(x: number, y: number, radius: number, color: number[]) -> nil
@@ -79,6 +80,8 @@ Functions with '=' or '-' are implemented, with '-' meaning untested.
 [=] lora.Object.enable() -> nil
 [=] lora.Object.disable() -> nil
 [=] lora.Object.toggle() -> nil
+
+lora.Network.client() -> ?
 ```
 
 ```
@@ -104,6 +107,7 @@ Functions with '=' or '-' are implemented, with '-' meaning untested.
 [=] Border
 [=] Object
 [=] Collider
+ Network
 ```
 
 ```

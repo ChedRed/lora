@@ -3,7 +3,7 @@ use mlua::{Function, UserDataRef};
 use winit::window::Window;
 
 use crate::{
-    GPUView,
+    GPUView, View,
     content::{
         border::LoraBorderRef, collider::LoraColliderRef, shape::LoraShapeRef, sound::LoraSoundRef,
         spawner::LoraSpawnerRef,
@@ -703,6 +703,7 @@ pub struct LoraCommandContext<'a> {
     pub queue: &'a wgpu::Queue,
     pub window: &'a Window,
     pub texture_bind_layout: &'a wgpu::BindGroupLayout,
+    pub view: &'a mut View,
     pub gpu_view: &'a mut GPUView,
     pub delta: &'a mut chrono::TimeDelta,
     pub size: &'a winit::dpi::PhysicalSize<u32>,
