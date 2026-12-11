@@ -86,7 +86,3 @@ function lora.update(delta)
         PlayertwoObject:impulse(1, 0)
     end
 end
-
-function lora.render()
-    lora.draw.circle(10, 10, 50, {1, 1, 0, 1})
-end

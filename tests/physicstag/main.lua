@@ -113,10 +113,10 @@ function lora.render()
         drawpos = PlayertwoObject.position
     end
 
-    lora.draw.circle(drawpos.x, drawpos.y + 50, 10, { 1, 1, 1, 1 })
+    lora.draw.circle(drawpos.x, (drawpos.y + 50/100), 10/100, { 1, 1, 1, 1 })
 
-    lora.draw.line(0, 0, 2560, 0, 1, {0, 0, 1, 1})
-    lora.draw.line(2560, 0, 2560, 1440, 1, {0, 0, 1, 1})
-    lora.draw.line(2560, 1440, 0, 1440, 1, {0, 0, 1, 1})
-    lora.draw.line(0, 1440, 0, 0, 1, {0, 0, 1, 1})
+    lora.draw.line(0, 0, 1920/100, 0, 1, {0, 0, 1, 1})
+    lora.draw.line(1920/100, 0, 1920/100, 1200/100, 1, {0, 0, 1, 1})
+    lora.draw.line(1920/100, 1200/100, 0, 1200/100, 1, {0, 0, 1, 1})
+    lora.draw.line(0, 1200/100, 0, 0, 1, {0, 0, 1, 1})
 end
