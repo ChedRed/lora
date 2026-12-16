@@ -15,7 +15,7 @@ Functions with '=' or '-' are implemented, with '-' meaning untested.
 [=] lora.set.physics.gravity(x: number, y: number) -> nil
 [=] lora.set.physics.hertz(hz: number) -> nil
 [=] lora.set.camera.position(x: number, y: number) -> nil
-[ ] lora.set.camera.zoom(x: number, y: number) -> nil
+[=] lora.set.camera.zoom(x: number, y: number) -> nil
 
 [=] lora.get.window.size() -> table[w: int, h: int]
 [=] lora.get.key.state(key: string) -> bool

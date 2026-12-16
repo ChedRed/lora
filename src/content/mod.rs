@@ -157,6 +157,7 @@ impl Engine {
         let gravity = Vec2 { x: 0., y: 0. };
         let mut integration_parameters = IntegrationParameters::default();
         integration_parameters.dt = 1. / 100.;
+        integration_parameters.length_unit = 100.;
 
         let physics = PhysicsPipeline::new();
         let island_manager = IslandManager::new();

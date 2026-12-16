@@ -191,9 +191,10 @@ Lora = {
             --- @param y number
             --- @return nil
             position = function(x, y) end,
-            --- @param z number
+            --- @param w number
+            --- @param h number
             --- @return nil
-            zoom = function(z) end,
+            scale = function(w, h) end,
         }
     },
 
@@ -215,7 +216,10 @@ Lora = {
         camera = {
             --- @return number[]
             position = function() return Lora.get.camera.position() end,
-        }
+            --- @return number[]
+            scale = function() return Lora.get.camera.scale() end,
+        },
+
     },
 
     new = {

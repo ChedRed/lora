@@ -127,6 +127,19 @@ impl Lora {
             })
             .unwrap(),
         );
+        _ = set_camera.set(
+            "scale",
+            _lua.create_function({
+                let tx = main_cmd.clone();
+                let rx = main_rtrn.clone(); // lora.set.camera.scale
+                move |_, (w, h)| {
+                    _ = tx.send(LoraToMainCommand::SetCameraScale { w, h });
+                    _ = rx.recv();
+                    Ok(())
+                }
+            })
+            .unwrap(),
+        );
 
         let get = _lua.create_table().unwrap();
         let get_window = _lua.create_table().unwrap();
@@ -187,6 +200,25 @@ impl Lora {
                         _ => {}
                     }
                     Ok(position)
+                }
+            })
+            .unwrap(),
+        );
+        _ = get_camera.set(
+            "scale",
+            _lua.create_function({
+                let tx = main_cmd.clone();
+                let rx = main_rtrn.clone(); // lora.get.camera.scale
+                move |_, ()| {
+                    let mut scale: [f32; 2] = [0., 0.];
+                    _ = tx.try_send(LoraToMainCommand::GetCameraScale);
+                    match rx.recv().unwrap() {
+                        MainToLoraCommand::ReturnCameraScale { w, h } => {
+                            scale = [w, h];
+                        }
+                        _ => {}
+                    }
+                    Ok(scale)
                 }
             })
             .unwrap(),
