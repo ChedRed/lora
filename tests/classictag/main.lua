@@ -3,7 +3,7 @@ local PlayertwoJumped = false
 
 --- @diagnostic disable duplicate-set-field
 function lora.load()
-    lora.set.physics.gravity(0, -50)
+    lora.set.physics.gravity(0, -1000)
     lora.set.physics.hertz(200)
 
     PlayerShape = lora.new.image("resources/larry.png", 0.5)
@@ -60,29 +60,29 @@ function lora.update(delta)
     if lora.get.key.state("w") then
         if not PlayerJumped then
             PlayerJumped = true
-            PlayerObject:impulse(0, 84)
+            PlayerObject:impulse(0, 5000000)
             JumpSound:play(1, 1)
         end
     end
     if lora.get.key.state("i") then
         if not PlayertwoJumped then
             PlayertwoJumped = true
-            PlayertwoObject:impulse(0, 84)
+            PlayertwoObject:impulse(0, 5000000)
             JumpSound:play(1, 1)
         end
     end
 
     if lora.get.key.state("a") then
-        PlayerObject:impulse(-1, 0)
+        PlayerObject:impulse(-100000, 0)
     end
     if lora.get.key.state("d") then
-        PlayerObject:impulse(1, 0)
+        PlayerObject:impulse(100000, 0)
     end
 
     if lora.get.key.state("j") then
-        PlayertwoObject:impulse(-1, 0)
+        PlayertwoObject:impulse(-100000, 0)
     end
     if lora.get.key.state("l") then
-        PlayertwoObject:impulse(1, 0)
+        PlayertwoObject:impulse(100000, 0)
     end
 end

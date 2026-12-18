@@ -15,13 +15,13 @@ Functions with '=' or '-' are implemented, with '-' meaning untested.
 [=] lora.set.physics.gravity(x: number, y: number) -> nil
 [=] lora.set.physics.hertz(hz: number) -> nil
 [=] lora.set.camera.position(x: number, y: number) -> nil
-[=] lora.set.camera.zoom(x: number, y: number) -> nil
+[=] lora.set.camera.scale(w: number, h: number) -> nil
 
 [=] lora.get.window.size() -> table[w: int, h: int]
 [=] lora.get.key.state(key: string) -> bool
 [=] lora.get.mouse.position() -> table[x: number, y: number]
 [=] lora.get.camera.position() -> table[x: number, y: number]
-[ ] lora.get.camera.zoom() -> number
+[ ] lora.get.camera.scale() -> table[w: number, h: number]
 
 [=] lora.new.border(points: [number[]]) -> lora.Border
 [=] lora.new.image(image: string, scale: number) -> lora.Shape
@@ -30,7 +30,7 @@ Functions with '=' or '-' are implemented, with '-' meaning untested.
 [=] lora.new.collider(shape: lora.Shape, collision: string("static"|"diaxial"|"dynamic")) -> lora.Collider
 [=] lora.new.spawner(shape: lora.Shape | nil, collider: lora.Collider | nil) -> lora.Spawner
 [=] lora.new.sound(sound: string) -> lora.Sound
-[ ] lora.new.text(data: string, position: table[x: number, y: number], bounds: table[x: number, y: number, w: number, h: number] | nil, size: f32, color: u32, wrap: "word"|"char"|"both" | nil) -> lora.Text
+[-] lora.new.text(data: string, position: table[x: number, y: number], bounds: table[up: number, down: number, left: number, right: number] | nil, size: f32, color: u32, wrap: "word"|"char"|"both" | nil, align: "left"|"center"|"right"|"justified"|"end" | nil) -> lora.Text
 lora.new.network.client()
 
 [=] lora.draw.line(x1: number, y1: number, x2: number, y2: number, color: number[]) -> nil
@@ -46,7 +46,7 @@ lora.new.network.client()
 [-] lora.Text.id -> number
 [ ] lora.Text.data <-> string
 [ ] lora.Text.position <-> table[x: number, y: number]
-[ ] lora.Text.bounds <-> table[x: number, y: number, w: number, h: number]
+[-] lora.Text.bounds <-> table[up: number, down: number, left: number, right: number]
 [ ] lora.Text.size <-> number
 [ ] lora.Text.color <-> number
 [ ] lora.Text.wrap <-> "word"|"char"|"both" | nil

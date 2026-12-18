@@ -91,8 +91,8 @@ impl LoraSpawner {
                 ColliderBuilder::convex_hull(&points.clone().into_boxed_slice())
                     .unwrap()
                     .restitution(0.2)
-                    .friction(0.2)
-                    .density(5.)
+                    .friction(1.)
+                    .density(1.)
                     .active_events(ActiveEvents::COLLISION_EVENTS),
             );
 

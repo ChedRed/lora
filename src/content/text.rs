@@ -86,7 +86,7 @@ impl LoraText {
         size: f32,
         color: u32,
         position: [f32; 2],
-        text_bounds: Option<[f32; 4]>,
+        text_bounds: Option<[i32; 4]>,
         wrap: u8,
         align: u8,
     ) -> Self {

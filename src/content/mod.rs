@@ -42,15 +42,11 @@ use crate::{
         shape::{LoraShape, LoraShapeRef},
         sound::{LoraSound, LoraSoundRef},
         spawner::{LoraSpawner, LoraSpawnerRef},
-        text::LoraText,
+        text::{LoraText, LoraTextRef},
     },
     utils::{
         GPUPrimitives, Location, LoraToMainCall, LoraToMainCommand, MainToLoraCall,
-        MainToLoraCommand, Primitive, Vertex,
-        filer::Filer,
-        font::FontGod,
-        get_image,
-        lora::{Lora, LoraCommandContext},
+        MainToLoraCommand, Primitive, Vertex, filer::Filer, font::FontGod, get_image, lora::Lora,
     },
 };
 
@@ -104,7 +100,7 @@ impl Engine {
     pub fn new(
         filer: Filer,
         verbose: bool,
-        ctx: &mut LoraCommandContext<'_>,
+        ctx: &mut crate::Parameters,
         format: TextureFormat,
     ) -> Self {
         let lua_code: String = filer.read_code();
@@ -141,7 +137,7 @@ impl Engine {
                 .unwrap(),
         );
 
-        let fontgod: FontGod = FontGod::new(ctx.device, ctx.queue, format);
+        let fontgod: FontGod = FontGod::new(&ctx.device, &ctx.queue, format);
         let mut sink: MixerDeviceSink = rodio::DeviceSinkBuilder::open_default_sink().unwrap();
         sink.log_on_drop(false);
         let primitives: Vec<Primitive> = Vec::with_capacity(200);
@@ -224,7 +220,15 @@ impl Engine {
         engine
     }
 
-    pub fn keyboard_inputs(&mut self, state: bool, key: String, ctx: &mut LoraCommandContext<'_>) {
+    pub fn window_resized(&mut self, size: PhysicalSize<u32>, ctx: &mut crate::Parameters) {
+        _ = self.lora_call.send(MainToLoraCall::Resized {
+            x: size.width as f32,
+            y: size.height as f32,
+        });
+        self.handle_lora_loop(ctx);
+    }
+
+    pub fn keyboard_inputs(&mut self, state: bool, key: String, ctx: &mut crate::Parameters) {
         if state {
             self.keys.push(key.clone());
             _ = self
@@ -243,7 +247,7 @@ impl Engine {
         &mut self,
         button: MouseButton,
         state: bool,
-        ctx: &mut LoraCommandContext<'_>,
+        ctx: &mut crate::Parameters,
     ) {
         let numerical_button: u32;
         match button {
@@ -282,7 +286,7 @@ impl Engine {
         self.handle_lora_loop(ctx);
     }
 
-    pub fn mouse_movement_inputs(&mut self, motion: (f64, f64), ctx: &mut LoraCommandContext<'_>) {
+    pub fn mouse_movement_inputs(&mut self, motion: (f64, f64), ctx: &mut crate::Parameters) {
         let simple_motion: (f32, f32) = (motion.0 as f32, motion.1 as f32);
         _ = self.lora_call.send(MainToLoraCall::MouseMoved {
             motion: simple_motion,
@@ -290,11 +294,7 @@ impl Engine {
         self.handle_lora_loop(ctx);
     }
 
-    pub fn mouse_scroll_inputs(
-        &mut self,
-        delta: MouseScrollDelta,
-        ctx: &mut LoraCommandContext<'_>,
-    ) {
+    pub fn mouse_scroll_inputs(&mut self, delta: MouseScrollDelta, ctx: &mut crate::Parameters) {
         let simple_motion: (f32, f32);
         match delta {
             PixelDelta(position) => {
@@ -314,7 +314,7 @@ impl Engine {
         &mut self,
         renderpass: &mut wgpu::RenderPass,
         current_time: chrono::DateTime<chrono::Utc>,
-        ctx: &mut LoraCommandContext<'_>,
+        ctx: &mut crate::Parameters,
     ) {
         while self.timestep < current_time {
             _ = self.lora_call.send(MainToLoraCall::Update {
@@ -357,7 +357,7 @@ impl Engine {
                 }
             }
 
-            self.timestep += *ctx.delta;
+            self.timestep += ctx.delta;
         }
 
         for obj in self.lora_spawners.iter_mut() {
@@ -396,7 +396,7 @@ impl Engine {
     pub fn primitive_prerender(
         &mut self,
         primitive_buffer: &wgpu::Buffer,
-        ctx: &mut LoraCommandContext<'_>,
+        ctx: &mut crate::Parameters,
     ) {
         _ = self.lora_call.send(MainToLoraCall::Render);
         self.handle_lora_loop(ctx);
@@ -415,14 +415,14 @@ impl Engine {
         &mut self,
         renderpass: &mut wgpu::RenderPass,
         scale: f32,
-        ctx: &mut LoraCommandContext<'_>,
+        ctx: &mut crate::Parameters,
     ) {
         let tempfonts = &mut self.fontgod.fonts;
         let tempatlas = &mut self.fontgod.atlas;
         let tempswash = &mut self.fontgod.swash;
 
         self.fontgod.viewport.update(
-            ctx.queue,
+            &ctx.queue,
             glyphon::Resolution {
                 width: ctx.size.width,
                 height: ctx.size.height,
@@ -432,8 +432,8 @@ impl Engine {
 
         for item in self.lora_texts.iter_mut() {
             _ = self.fontgod.renderer.prepare(
-                ctx.device,
-                ctx.queue,
+                &ctx.device,
+                &ctx.queue,
                 tempfonts,
                 tempatlas,
                 tempviewport,
@@ -456,7 +456,7 @@ impl Engine {
             .render(tempatlas, tempviewport, renderpass);
     }
 
-    pub fn exit(&mut self, ctx: &mut LoraCommandContext<'_>) {
+    pub fn exit(&mut self, ctx: &mut crate::Parameters) {
         _ = self.lora_call.send(MainToLoraCall::Exit);
         self.handle_lora_loop(ctx);
         if let Some(join_handle) = self.lora_handle.take() {
@@ -464,7 +464,7 @@ impl Engine {
         };
     }
 
-    fn handle_lora_commands(&mut self, v: LoraToMainCommand, ctx: &mut LoraCommandContext<'_>) {
+    fn handle_lora_commands(&mut self, v: LoraToMainCommand, ctx: &mut crate::Parameters) {
         match v {
             LoraToMainCommand::SetWindowTitle { text } => {
                 ctx.window.set_title(text.as_str());
@@ -487,7 +487,7 @@ impl Engine {
             }
             LoraToMainCommand::SetPhysicsHertz { hz } => {
                 let pre_delta: f64 = 1f64 / hz;
-                *ctx.delta = TimeDelta::seconds(pre_delta.trunc() as i64)
+                ctx.delta = TimeDelta::seconds(pre_delta.trunc() as i64)
                     + TimeDelta::nanoseconds((pre_delta.fract() * 1_000_000_000.0) as i64);
                 self.integration_parameters.dt = pre_delta as f32;
                 _ = self.lora_rtrn.send(MainToLoraCommand::Return);
@@ -734,6 +734,61 @@ impl Engine {
                 self.lora_sounds.insert(self.uuid, LoraSound::new(source));
                 _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewSound {
                     sound: LoraSoundRef {
+                        uuid: self.uuid,
+                        tx: self.lora_cmd_rev.clone(),
+                        rx: self.lora_rtrn_rev.clone(),
+                    },
+                });
+                self.uuid += 1;
+            }
+            LoraToMainCommand::NewText {
+                data,
+                position,
+                bounds,
+                size,
+                color,
+                wrap,
+                align,
+            } => {
+                let mut numwrap: u8 = 0;
+
+                if let Some(real_wrap) = wrap {
+                    match real_wrap.as_str() {
+                        "word" => numwrap = 1,
+                        "char" => numwrap = 2,
+                        "both" => numwrap = 3,
+                        _ => numwrap = 0, // also warn as unexpected
+                    }
+                }
+
+                let mut numalign: u8 = 0;
+
+                if let Some(real_align) = align {
+                    match real_align.as_str() {
+                        "left" => numalign = 0,
+                        "center" => numalign = 1,
+                        "right" => numalign = 2,
+                        "justified" => numalign = 3,
+                        "end" => numalign = 4,
+                        _ => numalign = 0, // also warn as unexpected
+                    }
+                }
+
+                self.lora_texts.insert(
+                    self.uuid,
+                    LoraText::new(
+                        &mut self.fontgod,
+                        data,
+                        size,
+                        color,
+                        position,
+                        bounds,
+                        numwrap,
+                        numalign,
+                    ),
+                );
+                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewText {
+                    text: LoraTextRef {
                         uuid: self.uuid,
                         tx: self.lora_cmd_rev.clone(),
                         rx: self.lora_rtrn_rev.clone(),
@@ -1086,7 +1141,21 @@ impl Engine {
                 _ = self.lora_rtrn.send(MainToLoraCommand::Return);
             }
             LoraToMainCommand::TextGetBounds { uuid } => {
-                // let
+                let mut bounds: Option<[i32; 4]> = None;
+
+                let text = self.lora_texts.get(&uuid).unwrap();
+                if let Some(real_bounds) = text.bounds {
+                    bounds = Some([
+                        real_bounds.top,
+                        real_bounds.bottom,
+                        real_bounds.left,
+                        real_bounds.right,
+                    ]);
+                }
+
+                _ = self
+                    .lora_rtrn
+                    .send(MainToLoraCommand::ReturnTextGetBounds { bounds });
             }
             LoraToMainCommand::SoundPlay { uuid } => {
                 let sound: &LoraSound = self.lora_sounds.get(&uuid).unwrap();
@@ -1096,7 +1165,7 @@ impl Engine {
         }
     }
 
-    fn handle_lora_loop(&mut self, ctx: &mut LoraCommandContext<'_>) {
+    fn handle_lora_loop(&mut self, ctx: &mut crate::Parameters) {
         loop {
             select! {
                 recv(self.lora_cmd) -> cmd => {

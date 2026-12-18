@@ -1,12 +1,10 @@
 use crossbeam::channel::{Receiver, Sender};
 use mlua::{Function, UserDataRef};
-use winit::window::Window;
 
 use crate::{
-    GPUView, View,
     content::{
         border::LoraBorderRef, collider::LoraColliderRef, shape::LoraShapeRef, sound::LoraSoundRef,
-        spawner::LoraSpawnerRef,
+        spawner::LoraSpawnerRef, text::LoraTextRef,
     },
     utils::{
         LoraToMainCall, LoraToMainCommand, MainToLoraCall, MainToLoraCommand, fatal,
@@ -42,14 +40,14 @@ impl Lora {
         main_call: Receiver<MainToLoraCall>,
         main_back: Sender<LoraToMainCall>,
     ) -> Self {
-        let _lua = mlua::Lua::new();
-        let lora = _lua.create_table().unwrap();
+        let lua = mlua::Lua::new();
+        let lora = lua.create_table().unwrap();
 
-        let set = _lua.create_table().unwrap();
-        let set_physics = _lua.create_table().unwrap();
+        let set = lua.create_table().unwrap();
+        let set_physics = lua.create_table().unwrap();
         _ = set_physics.set(
             "gravity",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.set.physics.gravity
                 move |_, (x, y)| {
@@ -62,7 +60,7 @@ impl Lora {
         );
         _ = set_physics.set(
             "hertz",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.set.physics.hertz
                 move |_, hz| {
@@ -73,10 +71,10 @@ impl Lora {
             })
             .unwrap(),
         );
-        let set_window = _lua.create_table().unwrap();
+        let set_window = lua.create_table().unwrap();
         _ = set_window.set(
             "title",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.set.window.title
                 move |_, text| {
@@ -89,7 +87,7 @@ impl Lora {
         );
         _ = set_window.set(
             "size",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.set.window.size
                 move |_, (w, h)| {
@@ -102,7 +100,7 @@ impl Lora {
         );
         _ = set_window.set(
             "resizable",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.set.window.resizable
                 move |_, is| {
@@ -113,10 +111,10 @@ impl Lora {
             })
             .unwrap(),
         );
-        let set_camera = _lua.create_table().unwrap();
+        let set_camera = lua.create_table().unwrap();
         _ = set_camera.set(
             "position",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.set.camera.position
                 move |_, (x, y)| {
@@ -129,7 +127,7 @@ impl Lora {
         );
         _ = set_camera.set(
             "scale",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.set.camera.scale
                 move |_, (w, h)| {
@@ -141,11 +139,11 @@ impl Lora {
             .unwrap(),
         );
 
-        let get = _lua.create_table().unwrap();
-        let get_window = _lua.create_table().unwrap();
+        let get = lua.create_table().unwrap();
+        let get_window = lua.create_table().unwrap();
         _ = get_window.set(
             "size",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.get.window.size
                 move |_, ()| {
@@ -164,10 +162,10 @@ impl Lora {
             })
             .unwrap(),
         );
-        let get_key = _lua.create_table().unwrap();
+        let get_key = lua.create_table().unwrap();
         _ = get_key.set(
             "state",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.get.key.state
                 move |_, key| {
@@ -184,10 +182,10 @@ impl Lora {
             })
             .unwrap(),
         );
-        let get_camera = _lua.create_table().unwrap();
+        let get_camera = lua.create_table().unwrap();
         _ = get_camera.set(
             "position",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.get.camera.position
                 move |_, ()| {
@@ -206,7 +204,7 @@ impl Lora {
         );
         _ = get_camera.set(
             "scale",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.get.camera.scale
                 move |_, ()| {
@@ -224,10 +222,10 @@ impl Lora {
             .unwrap(),
         );
 
-        let new = _lua.create_table().unwrap();
+        let new = lua.create_table().unwrap();
         _ = new.set(
             "border",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone();
 
@@ -247,7 +245,7 @@ impl Lora {
         );
         _ = new.set(
             "image",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.shape
                 move |_, (image, scale)| {
@@ -267,7 +265,7 @@ impl Lora {
         );
         _ = new.set(
             "shape",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.shape
                 move |_, (kind, w, h, color)| {
@@ -287,7 +285,7 @@ impl Lora {
         );
         _ = new.set(
             "mesh",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.mesh
                 move |_, (vertices, indices): (Vec<[f32; 8]>, Vec<u32>)| {
@@ -310,7 +308,7 @@ impl Lora {
         );
         _ = new.set(
             "collider",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.collider
                 move |_, (shape, collision): (UserDataRef<LoraShapeRef>, String)| {
@@ -333,7 +331,7 @@ impl Lora {
         );
         _ = new.set(
             "spawner",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.spawner
                 move |_,
@@ -360,7 +358,7 @@ impl Lora {
         );
         _ = new.set(
             "sound",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.sound
                 move |_, sound| {
@@ -378,11 +376,39 @@ impl Lora {
             })
             .unwrap(),
         );
+        _ = new.set(
+            "text",
+            lua.create_function({
+                let tx = main_cmd.clone();
+                let rx = main_rtrn.clone(); // lora.new.text
+                move |_, (data, position, bounds, size, color, wrap, align)| {
+                    _ = tx.send(LoraToMainCommand::NewText {
+                        data,
+                        position,
+                        bounds,
+                        size,
+                        color,
+                        wrap,
+                        align,
+                    });
+                    let mut new_text: Option<LoraTextRef> = None;
+                    match rx.recv().unwrap() {
+                        MainToLoraCommand::ReturnNewText { text } => {
+                            new_text = Some(text);
+                        }
+                        _ => {}
+                    }
 
-        let draw = _lua.create_table().unwrap();
+                    Ok(new_text)
+                }
+            })
+            .unwrap(),
+        );
+
+        let draw = lua.create_table().unwrap();
         _ = draw.set(
             "rect",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.draw.rect
                 move |_, (x, y, w, h, r, color): (f32, f32, f32, f32, f32, [f32; 4])| {
@@ -403,7 +429,7 @@ impl Lora {
         );
         _ = draw.set(
             "circle",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.draw.circle
                 move |_, (x, y, r, color): (f32, f32, f32, [f32; 4])| {
@@ -424,7 +450,7 @@ impl Lora {
         );
         _ = draw.set(
             "line",
-            _lua.create_function({
+            lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.draw.line
                 move |_, (x1, y1, x2, y2, r, color): (f32, f32, f32, f32, f32, [f32; 4])| {
@@ -457,8 +483,8 @@ impl Lora {
         _ = lora.set("draw", draw);
         _ = lora.set("new", new);
 
-        _ = _lua.globals().set("lora", lora.clone());
-        match _lua.load(code).exec() {
+        _ = lua.globals().set("lora", lora.clone());
+        match lua.load(code).exec() {
             Ok(()) => {
                 if verbose {
                     vbosln("Successfully loaded code");
@@ -469,7 +495,7 @@ impl Lora {
                 fatal(3);
             }
         }
-        let lhk: mlua::Table = _lua.globals().get("lora").unwrap();
+        let lhk: mlua::Table = lua.globals().get("lora").unwrap();
 
         let mut lora_load: Option<mlua::Function> = None;
         let mut lora_resized: Option<mlua::Function> = None;
@@ -594,7 +620,7 @@ impl Lora {
         }
 
         Self {
-            _lua,
+            _lua: lua,
             main_call,
             main_back,
 
@@ -728,15 +754,4 @@ impl Lora {
             }
         }
     }
-}
-
-pub struct LoraCommandContext<'a> {
-    pub device: &'a wgpu::Device,
-    pub queue: &'a wgpu::Queue,
-    pub window: &'a Window,
-    pub texture_bind_layout: &'a wgpu::BindGroupLayout,
-    pub view: &'a mut View,
-    pub gpu_view: &'a mut GPUView,
-    pub delta: &'a mut chrono::TimeDelta,
-    pub size: &'a winit::dpi::PhysicalSize<u32>,
 }

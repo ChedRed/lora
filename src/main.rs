@@ -17,7 +17,6 @@ pub mod compiler;
 use compiler::compile;
 
 use crate::utils::GPUPrimitives;
-use crate::utils::lora::LoraCommandContext;
 
 #[derive(Parser, Debug)]
 #[command(name = "lora")]
@@ -75,44 +74,47 @@ pub struct View {
 impl View {
     pub fn new() -> Self {
         Self {
-            scale: (100., 100.),
+            scale: (1., 1.),
             position: (0., 0.),
             rotation: 0.,
         }
     }
 }
 
-struct State {
+pub struct Parameters {
+    pub device: wgpu::Device,
+    pub queue: wgpu::Queue,
+    pub window: Arc<Window>,
+    pub texture_bind_layout: wgpu::BindGroupLayout,
+    pub view: View,
+    pub gpu_view: GPUView,
+    pub delta: chrono::TimeDelta,
+    pub size: winit::dpi::PhysicalSize<u32>,
+}
+
+pub struct State {
     argus: Args,
 
     current_time: chrono::DateTime<chrono::Utc>,
     last_time: chrono::DateTime<chrono::Utc>,
-    delta: chrono::TimeDelta,
     surface: wgpu::Surface<'static>,
     surface_format: wgpu::TextureFormat,
     msaa_view: wgpu::TextureView,
-    device: wgpu::Device,
-    queue: wgpu::Queue,
-    size: winit::dpi::PhysicalSize<u32>,
     render_pipeline: wgpu::RenderPipeline,
     primitive_pipeline: wgpu::RenderPipeline,
 
-    window: Arc<Window>,
-    view: View,
-    gpu_view: GPUView,
     gpu_view_buffer: wgpu::Buffer,
     gpu_view_bind_group: wgpu::BindGroup,
-
-    texture_bind_layout: wgpu::BindGroupLayout,
 
     primitive_buffer: wgpu::Buffer,
     primitive_bind_group: wgpu::BindGroup,
     engine: Engine,
+    ep: Parameters,
 }
 
 impl State {
     async fn new(window: Arc<Window>, argus: Args, filer: Filer) -> State {
-        let mut delta = chrono::TimeDelta::new(0, 10_000_000).unwrap();
+        let delta = chrono::TimeDelta::new(0, 10_000_000).unwrap();
 
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::all(),
@@ -135,13 +137,13 @@ impl State {
             .await
             .unwrap();
 
-        let mut size = window.inner_size();
+        let size = window.inner_size();
         let surface = instance.create_surface(window.clone()).unwrap();
         let cap = surface.get_capabilities(&adapter);
         let surface_format = cap.formats[0].add_srgb_suffix();
 
-        let mut view: View = View::new();
-        let mut gpu_view: GPUView = GPUView::new();
+        let view: View = View::new();
+        let gpu_view: GPUView = GPUView::new();
 
         let gpu_view_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Viewport Buffer"),
@@ -344,45 +346,38 @@ impl State {
             cache: None,
         });
 
-        let ctx = &mut LoraCommandContext {
-            device: &device,
-            queue: &queue,
-            window: window.as_ref(),
-            texture_bind_layout: &texture_bind_layout,
-            view: &mut view,
-            gpu_view: &mut gpu_view,
-            delta: &mut delta,
-            size: &mut size,
+        let mut ep: Parameters = Parameters {
+            device,
+            queue,
+            window,
+            texture_bind_layout,
+            view,
+            gpu_view,
+            delta,
+            size,
         };
-        let engine = Engine::new(filer, argus.verbose, ctx, surface_format);
+
+        let engine = Engine::new(filer, argus.verbose, &mut ep, surface_format);
 
         let mut state = State {
             argus,
 
             current_time: chrono::Utc::now(),
             last_time: chrono::Utc::now(),
-            delta,
             surface,
             surface_format,
             msaa_view,
-            device,
-            queue,
-            size,
             render_pipeline,
             primitive_pipeline,
 
-            window,
-            view,
-            gpu_view,
             gpu_view_buffer,
             gpu_view_bind_group,
-
-            texture_bind_layout,
 
             primitive_buffer,
             primitive_bind_group,
 
             engine,
+            ep,
         };
 
         state.configure_surface();
@@ -390,7 +385,7 @@ impl State {
     }
 
     fn get_window(&self) -> &Window {
-        &self.window
+        &self.ep.window
     }
 
     fn configure_surface(&mut self) {
@@ -400,18 +395,18 @@ impl State {
             view_formats: vec![self.surface_format],
             alpha_mode: wgpu::CompositeAlphaMode::Auto,
             color_space: wgpu::SurfaceColorSpace::default(),
-            width: self.size.width,
-            height: self.size.height,
+            width: self.ep.size.width,
+            height: self.ep.size.height,
             desired_maximum_frame_latency: 2,
             present_mode: wgpu::PresentMode::AutoNoVsync,
         };
-        self.surface.configure(&self.device, &surface_config);
+        self.surface.configure(&self.ep.device, &surface_config);
 
-        let msaa_texture = &self.device.create_texture(&wgpu::TextureDescriptor {
+        let msaa_texture = &self.ep.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("MSAA Texture"),
             size: wgpu::Extent3d {
-                width: self.size.width,
-                height: self.size.height,
+                width: self.ep.size.width,
+                height: self.ep.size.height,
                 depth_or_array_layers: 1,
             },
             mip_level_count: 1,
@@ -426,64 +421,25 @@ impl State {
     }
 
     fn resize(&mut self, new_size: winit::dpi::PhysicalSize<u32>) {
-        self.size = new_size;
+        self.ep.size = new_size;
         self.configure_surface();
+        self.engine.window_resized(new_size, &mut self.ep);
     }
 
     fn keyboard_inputs(&mut self, key: String, state: bool) {
-        let ctx = &mut LoraCommandContext {
-            device: &self.device,
-            queue: &self.queue,
-            window: self.window.as_ref(),
-            texture_bind_layout: &self.texture_bind_layout,
-            view: &mut self.view,
-            gpu_view: &mut self.gpu_view,
-            delta: &mut self.delta,
-            size: &mut self.size,
-        };
-        self.engine.keyboard_inputs(state, key, ctx);
+        self.engine.keyboard_inputs(state, key, &mut self.ep);
     }
 
     fn mouse_button_inputs(&mut self, button: MouseButton, state: bool) {
-        let ctx = &mut LoraCommandContext {
-            device: &self.device,
-            queue: &self.queue,
-            window: self.window.as_ref(),
-            texture_bind_layout: &self.texture_bind_layout,
-            view: &mut self.view,
-            gpu_view: &mut self.gpu_view,
-            delta: &mut self.delta,
-            size: &mut self.size,
-        };
-        self.engine.mouse_button_inputs(button, state, ctx);
+        self.engine.mouse_button_inputs(button, state, &mut self.ep);
     }
 
     fn mouse_movement_inputs(&mut self, motion: (f64, f64)) {
-        let ctx = &mut LoraCommandContext {
-            device: &self.device,
-            queue: &self.queue,
-            window: self.window.as_ref(),
-            texture_bind_layout: &self.texture_bind_layout,
-            view: &mut self.view,
-            gpu_view: &mut self.gpu_view,
-            delta: &mut self.delta,
-            size: &mut self.size,
-        };
-        self.engine.mouse_movement_inputs(motion, ctx);
+        self.engine.mouse_movement_inputs(motion, &mut self.ep);
     }
 
     fn mouse_scroll_inputs(&mut self, delta: MouseScrollDelta) {
-        let ctx = &mut LoraCommandContext {
-            device: &self.device,
-            queue: &self.queue,
-            window: self.window.as_ref(),
-            texture_bind_layout: &self.texture_bind_layout,
-            view: &mut self.view,
-            gpu_view: &mut self.gpu_view,
-            delta: &mut self.delta,
-            size: &mut self.size,
-        };
-        self.engine.mouse_scroll_inputs(delta, ctx);
+        self.engine.mouse_scroll_inputs(delta, &mut self.ep);
     }
 
     fn render(&mut self) {
@@ -503,7 +459,7 @@ impl State {
                 ..Default::default()
             });
 
-        let mut encoder = self.device.create_command_encoder(&Default::default());
+        let mut encoder = self.ep.device.create_command_encoder(&Default::default());
         let mut renderpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Render Pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -521,73 +477,54 @@ impl State {
             multiview_mask: None,
         });
 
-        self.gpu_view.time[0] = chrono::Utc::now()
+        self.ep.gpu_view.time[0] = chrono::Utc::now()
             .signed_duration_since(self.current_time)
             .as_seconds_f32();
-        self.gpu_view.time[1] = chrono::Utc::now()
+        self.ep.gpu_view.time[1] = chrono::Utc::now()
             .signed_duration_since(self.last_time)
             .as_seconds_f32();
 
-        self.gpu_view.position = [
-            self.view.position.0 / self.view.scale.0,
-            self.view.position.1 / self.view.scale.1,
-        ];
-        self.gpu_view.scale = [
-            self.size.width as f32 / self.view.scale.0,
-            self.size.height as f32 / self.view.scale.1,
+        self.ep.gpu_view.position = [self.ep.view.position.0, self.ep.view.position.1];
+        self.ep.gpu_view.scale = [
+            self.ep.size.width as f32 / self.ep.view.scale.0,
+            self.ep.size.height as f32 / self.ep.view.scale.1,
         ];
 
-        self.queue.write_buffer(
+        self.ep.queue.write_buffer(
             &self.gpu_view_buffer,
             0,
-            bytemuck::bytes_of(&[self.gpu_view]),
+            bytemuck::bytes_of(&[self.ep.gpu_view]),
         );
 
         renderpass.set_pipeline(&self.render_pipeline);
 
-        let ctx = &mut LoraCommandContext {
-            device: &self.device,
-            queue: &self.queue,
-            window: self.window.as_ref(),
-            texture_bind_layout: &self.texture_bind_layout,
-            view: &mut self.view,
-            gpu_view: &mut self.gpu_view,
-            delta: &mut self.delta,
-            size: &mut self.size,
-        };
         renderpass.set_bind_group(0, &self.gpu_view_bind_group, &[]);
         self.engine
-            .object_prerender(&mut renderpass, self.current_time, ctx);
+            .object_prerender(&mut renderpass, self.current_time, &mut self.ep);
 
         renderpass.set_pipeline(&self.primitive_pipeline);
         renderpass.set_bind_group(0, &self.primitive_bind_group, &[]);
-        self.engine.primitive_prerender(&self.primitive_buffer, ctx);
+        self.engine
+            .primitive_prerender(&self.primitive_buffer, &mut self.ep);
 
         renderpass.draw(0..3, 0..1);
-        self.engine
-            .font_render(&mut renderpass, self.window.scale_factor() as f32, ctx);
+        self.engine.font_render(
+            &mut renderpass,
+            self.ep.window.scale_factor() as f32,
+            &mut self.ep,
+        );
 
         drop(renderpass);
 
-        self.queue.submit(Some(encoder.finish()));
-        self.window.pre_present_notify();
-        self.queue.present(pretexture_view);
+        self.ep.queue.submit(Some(encoder.finish()));
+        self.ep.window.pre_present_notify();
+        self.ep.queue.present(pretexture_view);
 
         self.last_time = self.current_time;
     }
 
     fn exit(&mut self) {
-        let ctx = &mut LoraCommandContext {
-            device: &self.device,
-            queue: &self.queue,
-            window: self.window.as_ref(),
-            texture_bind_layout: &self.texture_bind_layout,
-            view: &mut self.view,
-            gpu_view: &mut self.gpu_view,
-            delta: &mut self.delta,
-            size: &mut self.size,
-        };
-        self.engine.exit(ctx);
+        self.engine.exit(&mut self.ep);
     }
 }
 

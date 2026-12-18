@@ -11,7 +11,7 @@ use transform::Vector2;
 
 use crate::content::{
     border::LoraBorderRef, collider::LoraColliderRef, object::LoraObjectRef, shape::LoraShapeRef,
-    sound::LoraSoundRef, spawner::LoraSpawnerRef,
+    sound::LoraSoundRef, spawner::LoraSpawnerRef, text::LoraTextRef,
 };
 
 pub enum LoraToMainCommand {
@@ -74,6 +74,15 @@ pub enum LoraToMainCommand {
     },
     NewSound {
         sound: String,
+    },
+    NewText {
+        data: String,
+        position: [f32; 2],
+        bounds: Option<[i32; 4]>,
+        size: f32,
+        color: u32,
+        wrap: Option<String>,
+        align: Option<String>,
     },
     DrawPrimitive {
         x: f32,
@@ -223,12 +232,14 @@ pub enum MainToLoraCommand {
     ReturnNewSpawner { spawner: LoraSpawnerRef },
     ReturnNewObject { object: LoraObjectRef },
     ReturnNewSound { sound: LoraSoundRef },
+    ReturnNewText { text: LoraTextRef },
     ReturnBorderGetPosition { position: [f32; 2] },
     ReturnBorderGetAngle { angle: f32 },
     ReturnObjectGetPosition { position: [f32; 2] },
     ReturnObjectGetWorld { position: [f32; 2] },
     ReturnObjectGetMotion { motion: [f32; 3] },
     ReturnObjectGetAngle { angle: f32 },
+    ReturnTextGetBounds { bounds: Option<[i32; 4]> },
     Return,
 }
 
