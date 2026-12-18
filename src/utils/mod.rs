@@ -76,7 +76,7 @@ pub enum LoraToMainCommand {
         sound: String,
     },
     NewText {
-        data: String,
+        text: String,
         position: [f32; 2],
         bounds: Option<[i32; 4]>,
         size: f32,

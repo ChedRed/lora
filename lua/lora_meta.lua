@@ -112,11 +112,11 @@ Lora = {
     --- @class Text
     Text = {
         id = 0,
-        data = "",
+        text = "",
+        position = { x = 0, y = 0 },
+        bounds = { up = 0, down = 0, left = 0, right = 0 },
         size = 0,
         color = 0x0,
-        position = { x = 0, y = 0 },
-        bounds = { x = 0, y = 0, w = 0, h = 0 },
         wrap = nil,
         align = nil
     },
@@ -252,15 +252,15 @@ Lora = {
         --- @param sound string
         --- @return Sound
         sound = function(sound) return Lora.new.sound(sound) end,
-        --- @param data string
-        --- @param size number
-        --- @param color number
+        --- @param text string
         --- @param position table[number[]]
         --- @param bounds table[number[]] | nil
+        --- @param size number
+        --- @param color number
         --- @param wrap "word"|"char"|"both" | nil
         --- @param align "left"|"center"|"right"|"justified"|"end" | nil
         --- @return Text
-        text = function(data, size, color, position, bounds, wrap, align) return Lora.new.text(data, size, color, position, bounds, wrap, align) end,
+        text = function(text, position, bounds, size, color, wrap, align) return Lora.new.text(text, position, bounds, size, color, wrap, align) end,
     },
 
     draw = {

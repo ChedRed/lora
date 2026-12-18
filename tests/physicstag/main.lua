@@ -37,9 +37,7 @@ function lora.load()
         { 0,    0 },
     })
 
-    -- print("beans")
-    -- MainText = lora.new.text("Beans", 14, 0xffffff, { 0, 0 }, nil, "both", "left")
-    -- print("snaeb")
+    MainText = lora.new.text("Beans", { 100, 100 }, nil, 14, 0xFFFFFFFF, "both", "left")
 end
 
 function lora.resized(x, y)

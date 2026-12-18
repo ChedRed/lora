@@ -70,7 +70,7 @@ impl UserData for LoraTextRef {
 
 pub struct LoraText {
     pub buffer: Buffer,
-    pub data: String,
+    pub text: String,
     pub size: f32,
     pub color: Color,
     pub position: [f32; 2],
@@ -82,7 +82,7 @@ pub struct LoraText {
 impl LoraText {
     pub fn new(
         fontgod: &mut FontGod,
-        data: String,
+        text: String,
         size: f32,
         color: u32,
         position: [f32; 2],
@@ -92,7 +92,7 @@ impl LoraText {
     ) -> Self {
         let mut buffer = Buffer::new(&mut fontgod.fonts, Metrics::relative(size, 1.)); // TODO: Allow wrap and line height to be defined
         buffer.set_text(
-            data.as_str(),
+            text.as_str(),
             &Attrs::new(),
             glyphon::Shaping::Advanced,
             Some(Align::Left),
@@ -112,7 +112,7 @@ impl LoraText {
 
         Self {
             buffer,
-            data,
+            text,
             position,
             bounds,
             size,

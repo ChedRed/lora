@@ -381,9 +381,9 @@ impl Lora {
             lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.text
-                move |_, (data, position, bounds, size, color, wrap, align)| {
+                move |_, (text, position, bounds, size, color, wrap, align)| {
                     _ = tx.send(LoraToMainCommand::NewText {
-                        data,
+                        text,
                         position,
                         bounds,
                         size,

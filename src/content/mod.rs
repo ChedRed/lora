@@ -310,7 +310,7 @@ impl Engine {
         self.handle_lora_loop(ctx);
     }
 
-    pub fn object_prerender(
+    pub fn object_render(
         &mut self,
         renderpass: &mut wgpu::RenderPass,
         current_time: chrono::DateTime<chrono::Utc>,
@@ -742,7 +742,7 @@ impl Engine {
                 self.uuid += 1;
             }
             LoraToMainCommand::NewText {
-                data,
+                text,
                 position,
                 bounds,
                 size,
@@ -778,7 +778,7 @@ impl Engine {
                     self.uuid,
                     LoraText::new(
                         &mut self.fontgod,
-                        data,
+                        text,
                         size,
                         color,
                         position,

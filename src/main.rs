@@ -500,14 +500,14 @@ impl State {
 
         renderpass.set_bind_group(0, &self.gpu_view_bind_group, &[]);
         self.engine
-            .object_prerender(&mut renderpass, self.current_time, &mut self.ep);
+            .object_render(&mut renderpass, self.current_time, &mut self.ep);
 
         renderpass.set_pipeline(&self.primitive_pipeline);
         renderpass.set_bind_group(0, &self.primitive_bind_group, &[]);
         self.engine
             .primitive_prerender(&self.primitive_buffer, &mut self.ep);
-
         renderpass.draw(0..3, 0..1);
+
         self.engine.font_render(
             &mut renderpass,
             self.ep.window.scale_factor() as f32,

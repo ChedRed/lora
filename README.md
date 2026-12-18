@@ -30,7 +30,7 @@ Functions with '=' or '-' are implemented, with '-' meaning untested.
 [=] lora.new.collider(shape: lora.Shape, collision: string("static"|"diaxial"|"dynamic")) -> lora.Collider
 [=] lora.new.spawner(shape: lora.Shape | nil, collider: lora.Collider | nil) -> lora.Spawner
 [=] lora.new.sound(sound: string) -> lora.Sound
-[-] lora.new.text(data: string, position: table[x: number, y: number], bounds: table[up: number, down: number, left: number, right: number] | nil, size: f32, color: u32, wrap: "word"|"char"|"both" | nil, align: "left"|"center"|"right"|"justified"|"end" | nil) -> lora.Text
+[-] lora.new.text(text: string, position: table[x: number, y: number], bounds: table[up: number, down: number, left: number, right: number] | nil, size: f32, color: u32, wrap: "word"|"char"|"both" | nil, align: "left"|"center"|"right"|"justified"|"end" | nil) -> lora.Text
 lora.new.network.client()
 
 [=] lora.draw.line(x1: number, y1: number, x2: number, y2: number, color: number[]) -> nil
@@ -126,6 +126,7 @@ TODO:
 - Collider layers
 
 - Refactor
+- Fix compiler
 
 - Either return number, number or { number, number }
 

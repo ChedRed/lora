@@ -17,15 +17,15 @@ function lora.load()
     PlayertwoObject = PlayertwoSpawner:spawn(2360, 100, 0)
 
     MapBorder = lora.new.border({
-        { 0,    -10 },
-        { 2560, -10 },
+        { 0,    0 },
+        { 2560, 0 },
     })
 
     MapUpperBorder = lora.new.border({
-        { 2560, -10 },
+        { 2560, 0 },
         { 2560, 1440 },
         { 0,    1440 },
-        { 0,    -10 },
+        { 0,    0 },
     })
 
     JumpSound = lora.new.sound("resources/jump.wav")
