@@ -214,31 +214,36 @@ impl Engine {
             ccd_solver,
         };
 
-        _ = engine.lora_call.send(MainToLoraCall::Load);
+        engine
+            .lora_call
+            .send(MainToLoraCall::Load)
+            .expect("Calling Load tx command failed!");
         engine.handle_lora_loop(ctx);
 
         engine
     }
 
     pub fn window_resized(&mut self, size: PhysicalSize<u32>, ctx: &mut crate::Parameters) {
-        _ = self.lora_call.send(MainToLoraCall::Resized {
-            x: size.width as f32,
-            y: size.height as f32,
-        });
+        self.lora_call
+            .send(MainToLoraCall::Resized {
+                x: size.width as f32,
+                y: size.height as f32,
+            })
+            .expect("Calling Resized tx command failed!");
         self.handle_lora_loop(ctx);
     }
 
     pub fn keyboard_inputs(&mut self, state: bool, key: String, ctx: &mut crate::Parameters) {
         if state {
             self.keys.push(key.clone());
-            _ = self
-                .lora_call
-                .send(MainToLoraCall::Keypressed { code: key });
+            self.lora_call
+                .send(MainToLoraCall::KeyPressed { code: key })
+                .expect("Calling KeyPressed tx command failed!");
         } else {
             self.keys.retain(|k| k != &key);
-            _ = self
-                .lora_call
-                .send(MainToLoraCall::Keyreleased { code: key });
+            self.lora_call
+                .send(MainToLoraCall::KeyReleased { code: key })
+                .expect("Calling KeyReleased tx command failed!");
         }
         self.handle_lora_loop(ctx);
     }
@@ -271,26 +276,32 @@ impl Engine {
             }
         }
         if state {
-            _ = self.lora_call.send(MainToLoraCall::Mousepressed {
-                x: self.mouse.0,
-                y: self.mouse.1,
-                button: numerical_button,
-            });
+            self.lora_call
+                .send(MainToLoraCall::MousePressed {
+                    x: self.mouse.0,
+                    y: self.mouse.1,
+                    button: numerical_button,
+                })
+                .expect("Calling MousePressed tx command failed!");
         } else {
-            _ = self.lora_call.send(MainToLoraCall::Mousereleased {
-                x: self.mouse.0,
-                y: self.mouse.1,
-                button: numerical_button,
-            });
+            self.lora_call
+                .send(MainToLoraCall::MouseReleased {
+                    x: self.mouse.0,
+                    y: self.mouse.1,
+                    button: numerical_button,
+                })
+                .expect("Calling MouseReleased tx command failed!");
         }
         self.handle_lora_loop(ctx);
     }
 
     pub fn mouse_movement_inputs(&mut self, motion: (f64, f64), ctx: &mut crate::Parameters) {
         let simple_motion: (f32, f32) = (motion.0 as f32, motion.1 as f32);
-        _ = self.lora_call.send(MainToLoraCall::MouseMoved {
-            motion: simple_motion,
-        });
+        self.lora_call
+            .send(MainToLoraCall::MouseMoved {
+                motion: simple_motion,
+            })
+            .expect("Calling MouseMoved tx command failed!");
         self.handle_lora_loop(ctx);
     }
 
@@ -304,9 +315,11 @@ impl Engine {
                 simple_motion = (x, y);
             }
         }
-        _ = self.lora_call.send(MainToLoraCall::MouseScrolled {
-            motion: simple_motion,
-        });
+        self.lora_call
+            .send(MainToLoraCall::MouseScrolled {
+                motion: simple_motion,
+            })
+            .expect("Calling MouseScrolled tx command failed!");
         self.handle_lora_loop(ctx);
     }
 
@@ -317,9 +330,11 @@ impl Engine {
         ctx: &mut crate::Parameters,
     ) {
         while self.timestep < current_time {
-            _ = self.lora_call.send(MainToLoraCall::Update {
-                delta: self.integration_parameters.dt,
-            });
+            self.lora_call
+                .send(MainToLoraCall::Update {
+                    delta: self.integration_parameters.dt,
+                })
+                .expect("Calling Update tx command failed!");
             self.handle_lora_loop(ctx);
 
             self.physics.step(
@@ -350,7 +365,9 @@ impl Engine {
                             .get(self.colliders.get(collider2).unwrap().parent().unwrap())
                             .unwrap()
                             .user_data;
-                        _ = self.lora_call.send(MainToLoraCall::Collision { one, two });
+                        self.lora_call
+                            .send(MainToLoraCall::Collision { one, two })
+                            .expect("Calling Collision tx command failed!");
                         self.handle_lora_loop(ctx);
                     }
                     CollisionEvent::Stopped(_collider1, _collider2, _flags) => {}
@@ -398,7 +415,9 @@ impl Engine {
         primitive_buffer: &wgpu::Buffer,
         ctx: &mut crate::Parameters,
     ) {
-        _ = self.lora_call.send(MainToLoraCall::Render);
+        self.lora_call
+            .send(MainToLoraCall::Render)
+            .expect("Calling Render tx command failed!");
         self.handle_lora_loop(ctx);
 
         let mut primitive_box: GPUPrimitives =
@@ -430,37 +449,44 @@ impl Engine {
         );
         let tempviewport = &mut self.fontgod.viewport;
 
-        for item in self.lora_texts.iter_mut() {
-            _ = self.fontgod.renderer.prepare(
+        let mut finalitems: Vec<TextArea> = Vec::new();
+        for item in self.lora_texts.iter() {
+            finalitems.push(TextArea {
+                buffer: &item.1.buffer,
+                left: item.1.position[0],
+                top: item.1.position[1],
+                scale,
+                bounds: item.1.bounds.unwrap(),
+                default_color: item.1.color,
+                custom_glyphs: &[],
+            });
+        }
+
+        self.fontgod
+            .renderer
+            .prepare(
                 &ctx.device,
                 &ctx.queue,
                 tempfonts,
                 tempatlas,
                 tempviewport,
-                [TextArea {
-                    buffer: &item.1.buffer,
-                    left: item.1.position[0],
-                    top: item.1.position[1],
-                    scale,
-                    bounds: item.1.bounds.unwrap(),
-                    default_color: item.1.color,
-                    custom_glyphs: &[],
-                }],
+                finalitems.into_boxed_slice(),
                 tempswash,
-            );
-        }
-
-        _ = self
-            .fontgod
+            )
+            .expect("FontGod preparing failed!");
+        self.fontgod
             .renderer
-            .render(tempatlas, tempviewport, renderpass);
+            .render(tempatlas, tempviewport, renderpass)
+            .expect("FontGod rendering failed!");
     }
 
     pub fn exit(&mut self, ctx: &mut crate::Parameters) {
-        _ = self.lora_call.send(MainToLoraCall::Exit);
+        self.lora_call
+            .send(MainToLoraCall::Exit)
+            .expect("Calling Exit tx command failed!");
         self.handle_lora_loop(ctx);
         if let Some(join_handle) = self.lora_handle.take() {
-            _ = join_handle.join();
+            join_handle.join().expect("Joining lora_handle failed!");
         };
     }
 
@@ -468,62 +494,82 @@ impl Engine {
         match v {
             LoraToMainCommand::SetWindowTitle { text } => {
                 ctx.window.set_title(text.as_str());
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for SetWindowTitle failed!");
             }
             LoraToMainCommand::SetWindowSize { w, h } => {
                 _ = ctx.window.request_inner_size(PhysicalSize {
                     width: w,
                     height: h,
-                });
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                }); // null setting is permitted here
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for PhysicalSize failed!");
             }
             LoraToMainCommand::SetWindowResizable { is } => {
-                _ = ctx.window.set_resizable(is);
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                ctx.window.set_resizable(is);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for SetWindowResizable failed!");
             }
             LoraToMainCommand::SetPhysicsGravity { x, y } => {
                 self.gravity = Vec2 { x, y };
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for SetPhysicsGravity failed!");
             }
             LoraToMainCommand::SetPhysicsHertz { hz } => {
                 let pre_delta: f64 = 1f64 / hz;
                 ctx.delta = TimeDelta::seconds(pre_delta.trunc() as i64)
                     + TimeDelta::nanoseconds((pre_delta.fract() * 1_000_000_000.0) as i64);
                 self.integration_parameters.dt = pre_delta as f32;
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for SetPhysicsHertz failed!");
             }
             LoraToMainCommand::SetCameraPosition { x, y } => {
                 ctx.view.position = (x, y);
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for SetCameraPosition failed!");
             }
             LoraToMainCommand::SetCameraScale { w, h } => {
                 ctx.view.scale = (w, h);
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for SetCameraScale failed!");
             }
             LoraToMainCommand::GetWindowSize => {
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnGetWindowSize {
-                    w: ctx.size.width,
-                    h: ctx.size.height,
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnGetWindowSize {
+                        w: ctx.size.width,
+                        h: ctx.size.height,
+                    })
+                    .expect("Sending ReturnGetWindowSize tx command failed!");
             }
             LoraToMainCommand::GetKeyPressed { key } => {
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnKeyPressed {
-                    key: self.keys.contains(&key),
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnKeyPressed {
+                        key: self.keys.contains(&key),
+                    })
+                    .expect("Sending ReturnKeyPressed tx command failed!");
             }
             LoraToMainCommand::GetCameraPosition => {
-                _ = self
-                    .lora_rtrn
+                self.lora_rtrn
                     .send(MainToLoraCommand::ReturnCameraPosition {
                         x: ctx.view.position.0,
                         y: ctx.view.position.1,
-                    });
+                    })
+                    .expect("Sending ReturnCameraPosition tx command failed!");
             }
             LoraToMainCommand::GetCameraScale => {
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnCameraScale {
-                    w: ctx.view.scale.0,
-                    h: ctx.view.scale.1,
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnCameraScale {
+                        w: ctx.view.scale.0,
+                        h: ctx.view.scale.1,
+                    })
+                    .expect("Sending ReturnCameraScale tx command failed!");
             }
             LoraToMainCommand::NewBorder { points, indices } => {
                 let mut vertices: Vec<Vec2> = Vec::new();
@@ -544,13 +590,15 @@ impl Engine {
                         &mut self.colliders,
                     ),
                 );
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewBorder {
-                    border: LoraBorderRef {
-                        uuid: self.uuid,
-                        tx: self.lora_cmd_rev.clone(),
-                        rx: self.lora_rtrn_rev.clone(),
-                    },
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnNewBorder {
+                        border: LoraBorderRef {
+                            uuid: self.uuid,
+                            tx: self.lora_cmd_rev.clone(),
+                            rx: self.lora_rtrn_rev.clone(),
+                        },
+                    })
+                    .expect("Sending ReturnNewBorder tx command failed!");
                 self.uuid += 1;
             }
             LoraToMainCommand::NewImage { image, scale } => {
@@ -592,12 +640,14 @@ impl Engine {
                     self.uuid,
                     LoraShape::new(vertices, indices, Some(image_bytes), Some(image_scale)),
                 );
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewImage {
-                    image: LoraShapeRef {
-                        uuid: self.uuid,
-                        tx: self.lora_cmd_rev.clone(),
-                    },
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnNewImage {
+                        image: LoraShapeRef {
+                            uuid: self.uuid,
+                            tx: self.lora_cmd_rev.clone(),
+                        },
+                    })
+                    .expect("Sending ReturnNewImage tx command failed!");
                 self.uuid += 1;
             }
             LoraToMainCommand::NewShape { kind, w, h, color } => {
@@ -652,12 +702,14 @@ impl Engine {
                 }
                 self.lora_shapes
                     .insert(self.uuid, LoraShape::new(vertices, indices, None, None));
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewShape {
-                    shape: LoraShapeRef {
-                        uuid: self.uuid,
-                        tx: self.lora_cmd_rev.clone(),
-                    },
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnNewShape {
+                        shape: LoraShapeRef {
+                            uuid: self.uuid,
+                            tx: self.lora_cmd_rev.clone(),
+                        },
+                    })
+                    .expect("Sending ReturnNewShape tx command failed!");
                 self.uuid += 1;
             }
             LoraToMainCommand::NewMesh { vertices, indices } => {
@@ -672,12 +724,14 @@ impl Engine {
 
                 self.lora_shapes
                     .insert(self.uuid, LoraShape::new(new_vertices, indices, None, None));
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewMesh {
-                    mesh: LoraShapeRef {
-                        uuid: self.uuid,
-                        tx: self.lora_cmd_rev.clone(),
-                    },
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnNewMesh {
+                        mesh: LoraShapeRef {
+                            uuid: self.uuid,
+                            tx: self.lora_cmd_rev.clone(),
+                        },
+                    })
+                    .expect("Sending ReturnNewMesh tx command failed!");
                 self.uuid += 1;
             }
             LoraToMainCommand::NewCollider { shape, collision } => {
@@ -687,12 +741,14 @@ impl Engine {
 
                 self.lora_colliders
                     .insert(self.uuid, LoraCollider::new(vertices, indices, collision));
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewCollider {
-                    collider: LoraColliderRef {
-                        uuid: self.uuid,
-                        tx: self.lora_cmd_rev.clone(),
-                    },
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnNewCollider {
+                        collider: LoraColliderRef {
+                            uuid: self.uuid,
+                            tx: self.lora_cmd_rev.clone(),
+                        },
+                    })
+                    .expect("Sending ReturnNewCollider tx command failed!");
                 self.uuid += 1;
             }
             LoraToMainCommand::NewSpawner { shape, collider } => {
@@ -717,13 +773,15 @@ impl Engine {
                         final_collider,
                     ),
                 );
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewSpawner {
-                    spawner: LoraSpawnerRef {
-                        uuid: self.uuid,
-                        tx: self.lora_cmd_rev.clone(),
-                        rx: self.lora_rtrn_rev.clone(),
-                    },
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnNewSpawner {
+                        spawner: LoraSpawnerRef {
+                            uuid: self.uuid,
+                            tx: self.lora_cmd_rev.clone(),
+                            rx: self.lora_rtrn_rev.clone(),
+                        },
+                    })
+                    .expect("Sending ReturnNewSpawner tx command failed!");
                 self.uuid += 1;
             }
             LoraToMainCommand::NewSound { sound } => {
@@ -732,13 +790,15 @@ impl Engine {
                 let source = Decoder::try_from(sound_cursor).unwrap().buffered();
 
                 self.lora_sounds.insert(self.uuid, LoraSound::new(source));
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewSound {
-                    sound: LoraSoundRef {
-                        uuid: self.uuid,
-                        tx: self.lora_cmd_rev.clone(),
-                        rx: self.lora_rtrn_rev.clone(),
-                    },
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnNewSound {
+                        sound: LoraSoundRef {
+                            uuid: self.uuid,
+                            tx: self.lora_cmd_rev.clone(),
+                            rx: self.lora_rtrn_rev.clone(),
+                        },
+                    })
+                    .expect("Sending ReturnNewSound tx command failed!");
                 self.uuid += 1;
             }
             LoraToMainCommand::NewText {
@@ -787,13 +847,15 @@ impl Engine {
                         numalign,
                     ),
                 );
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewText {
-                    text: LoraTextRef {
-                        uuid: self.uuid,
-                        tx: self.lora_cmd_rev.clone(),
-                        rx: self.lora_rtrn_rev.clone(),
-                    },
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnNewText {
+                        text: LoraTextRef {
+                            uuid: self.uuid,
+                            tx: self.lora_cmd_rev.clone(),
+                            rx: self.lora_rtrn_rev.clone(),
+                        },
+                    })
+                    .expect("Sending ReturnNewText tx command failed!");
                 self.uuid += 1;
             }
             LoraToMainCommand::DrawPrimitive {
@@ -813,7 +875,9 @@ impl Engine {
                     _pad1: 0,
                     color,
                 });
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for DrawPrimitive failed!");
             }
             LoraToMainCommand::SpawnerSpawn { uuid, x, y, r } => {
                 let spawner: &mut LoraSpawner = self.lora_spawners.get_mut(&uuid).unwrap();
@@ -827,21 +891,25 @@ impl Engine {
                     &mut self.rigidbodies,
                     &mut self.colliders,
                 );
-                _ = self.lora_rtrn.send(MainToLoraCommand::ReturnNewObject {
-                    object: LoraObjectRef {
-                        parent_uuid: uuid,
-                        uuid: self.uuid,
-                        tx: self.lora_cmd_rev.clone(),
-                        rx: self.lora_rtrn_rev.clone(),
-                    },
-                });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnNewObject {
+                        object: LoraObjectRef {
+                            parent_uuid: uuid,
+                            uuid: self.uuid,
+                            tx: self.lora_cmd_rev.clone(),
+                            rx: self.lora_rtrn_rev.clone(),
+                        },
+                    })
+                    .expect("Sending ReturnReturnNewObject tx command failed!");
                 self.uuid += 1;
             }
             LoraToMainCommand::BorderSetPosition { uuid, x, y } => {
                 let border: &mut LoraBorder = self.lora_borders.get_mut(&uuid).unwrap();
                 let body = self.rigidbodies.get_mut(border.rigidhandle).unwrap();
                 body.set_next_kinematic_translation(Vec2 { x, y });
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for BorderSetPosition failed!");
             }
             LoraToMainCommand::BorderSetAngle { uuid, r } => {
                 let border: &mut LoraBorder = self.lora_borders.get_mut(&uuid).unwrap();
@@ -850,42 +918,50 @@ impl Engine {
                     re: r.to_radians().cos(),
                     im: r.to_radians().sin(),
                 });
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for BorderSetAngle failed!");
             }
             LoraToMainCommand::BorderPosition { uuid } => {
                 let border: &mut LoraBorder = self.lora_borders.get_mut(&uuid).unwrap();
                 let body = self.rigidbodies.get_mut(border.rigidhandle).unwrap();
                 let preposition = body.next_position().translation();
                 let position: [f32; 2] = [preposition.x, preposition.y];
-                _ = self
-                    .lora_rtrn
-                    .send(MainToLoraCommand::ReturnBorderGetPosition { position });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnBorderGetPosition { position })
+                    .expect("Sending ReturnBorderGetPosition tx command failed!");
             }
             LoraToMainCommand::BorderAngle { uuid } => {
                 let border: &mut LoraBorder = self.lora_borders.get_mut(&uuid).unwrap();
                 let body = self.rigidbodies.get_mut(border.rigidhandle).unwrap();
                 let angle = body.next_position().rotation().angle();
-                _ = self
-                    .lora_rtrn
-                    .send(MainToLoraCommand::ReturnBorderGetAngle { angle });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnBorderGetAngle { angle })
+                    .expect("Sending ReturnBorderGetAngle tx command failed!");
             }
             LoraToMainCommand::BorderEnable { uuid } => {
                 let border: &mut LoraBorder = self.lora_borders.get_mut(&uuid).unwrap();
                 let body = self.rigidbodies.get_mut(border.rigidhandle).unwrap();
                 body.set_enabled(true);
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for BorderEnable failed!");
             }
             LoraToMainCommand::BorderDisable { uuid } => {
                 let border: &mut LoraBorder = self.lora_borders.get_mut(&uuid).unwrap();
                 let body = self.rigidbodies.get_mut(border.rigidhandle).unwrap();
                 body.set_enabled(false);
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for BorderDisable failed!");
             }
             LoraToMainCommand::BorderToggle { uuid } => {
                 let border: &mut LoraBorder = self.lora_borders.get_mut(&uuid).unwrap();
                 let body = self.rigidbodies.get_mut(border.rigidhandle).unwrap();
                 body.set_enabled(!body.is_enabled());
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for BorderToggle failed!");
             }
             LoraToMainCommand::ObjectSetWorld {
                 parent_uuid,
@@ -912,7 +988,9 @@ impl Engine {
 
                     body.set_translation(Vector2 { x: n_x, y: n_y }, true);
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectSetWorld failed!");
             }
             LoraToMainCommand::ObjectSetPosition {
                 parent_uuid,
@@ -945,7 +1023,9 @@ impl Engine {
                         true,
                     );
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectSetPosition failed!");
             }
             LoraToMainCommand::ObjectSetMotion {
                 parent_uuid,
@@ -975,7 +1055,9 @@ impl Engine {
                     body.set_linvel(Vector2 { x: n_x, y: n_y }, true);
                     body.set_angvel(n_r, true);
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectSetMotion failed!");
             }
             LoraToMainCommand::ObjectSetAngle {
                 parent_uuid,
@@ -993,7 +1075,9 @@ impl Engine {
                         true,
                     );
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectSetAngle failed!");
             }
             LoraToMainCommand::ObjectGetWorld { parent_uuid, uuid } => {
                 let mut position: [f32; 2] = [0., 0.];
@@ -1004,9 +1088,9 @@ impl Engine {
                     position[0] = pre_position.x;
                     position[1] = pre_position.y;
                 }
-                _ = self
-                    .lora_rtrn
-                    .send(MainToLoraCommand::ReturnObjectGetWorld { position });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnObjectGetWorld { position })
+                    .expect("Sending ReturnObjectGetWorld tx command failed!");
             }
             LoraToMainCommand::ObjectGetPosition { parent_uuid, uuid } => {
                 let mut position: [f32; 2] = [0., 0.];
@@ -1017,9 +1101,9 @@ impl Engine {
                     position[0] = pre_position.x;
                     position[1] = pre_position.y;
                 }
-                _ = self
-                    .lora_rtrn
-                    .send(MainToLoraCommand::ReturnObjectGetPosition { position });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnObjectGetPosition { position })
+                    .expect("Sending ReturnObjectGetPosition tx command failed!");
             }
             LoraToMainCommand::ObjectGetMotion { parent_uuid, uuid } => {
                 let mut motion: [f32; 3] = [0., 0., 0.];
@@ -1032,9 +1116,9 @@ impl Engine {
                     motion[1] = pre_motion.y;
                     motion[2] = pre_motionang;
                 }
-                _ = self
-                    .lora_rtrn
-                    .send(MainToLoraCommand::ReturnObjectGetMotion { motion });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnObjectGetMotion { motion })
+                    .expect("Sending ReturnObjectGetMotion tx command failed!");
             }
             LoraToMainCommand::ObjectAngle { parent_uuid, uuid } => {
                 let mut angle: f32 = 0.;
@@ -1043,9 +1127,9 @@ impl Engine {
                 if let Some(body) = self.rigidbodies.get_mut(*object) {
                     angle = body.rotation().angle().to_degrees();
                 }
-                _ = self
-                    .lora_rtrn
-                    .send(MainToLoraCommand::ReturnObjectGetAngle { angle });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnObjectGetAngle { angle })
+                    .expect("Sending ReturnObjectGetAngle tx command failed!");
             }
             LoraToMainCommand::ObjectImpulse {
                 parent_uuid,
@@ -1058,7 +1142,9 @@ impl Engine {
                 if let Some(body) = self.rigidbodies.get_mut(*object) {
                     body.apply_impulse(Vector2 { x, y }, true);
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectImpulse failed!");
             }
             LoraToMainCommand::ObjectForce {
                 parent_uuid,
@@ -1071,7 +1157,9 @@ impl Engine {
                 if let Some(body) = self.rigidbodies.get_mut(*object) {
                     body.add_force(Vector2 { x, y }, true);
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectForce failed!");
             }
             LoraToMainCommand::ObjectShove {
                 parent_uuid,
@@ -1090,7 +1178,9 @@ impl Engine {
                         true,
                     );
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectShove failed!");
             }
             LoraToMainCommand::ObjectTorque {
                 parent_uuid,
@@ -1102,19 +1192,25 @@ impl Engine {
                 if let Some(body) = self.rigidbodies.get_mut(*object) {
                     body.add_torque(r, true);
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectTorque failed!");
             }
             LoraToMainCommand::ObjectShow { parent_uuid, uuid } => {
                 let spawner: &mut LoraSpawner = self.lora_spawners.get_mut(&parent_uuid).unwrap();
                 let status: &mut bool = spawner.status.get_mut(&uuid).unwrap();
                 *status = true;
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectShow failed!");
             }
             LoraToMainCommand::ObjectHide { parent_uuid, uuid } => {
                 let spawner: &mut LoraSpawner = self.lora_spawners.get_mut(&parent_uuid).unwrap();
                 let status: &mut bool = spawner.status.get_mut(&uuid).unwrap();
                 *status = false;
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectHide failed!");
             }
             LoraToMainCommand::ObjectEnable { parent_uuid, uuid } => {
                 let spawner: &LoraSpawner = self.lora_spawners.get(&parent_uuid).unwrap();
@@ -1122,7 +1218,9 @@ impl Engine {
                 if let Some(body) = self.rigidbodies.get_mut(*object) {
                     body.set_enabled(true);
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectEnable failed!");
             }
             LoraToMainCommand::ObjectDisable { parent_uuid, uuid } => {
                 let spawner: &LoraSpawner = self.lora_spawners.get(&parent_uuid).unwrap();
@@ -1130,7 +1228,9 @@ impl Engine {
                 if let Some(body) = self.rigidbodies.get_mut(*object) {
                     body.set_enabled(false);
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectDisable failed!");
             }
             LoraToMainCommand::ObjectToggle { parent_uuid, uuid } => {
                 let spawner: &LoraSpawner = self.lora_spawners.get(&parent_uuid).unwrap();
@@ -1138,7 +1238,9 @@ impl Engine {
                 if let Some(body) = self.rigidbodies.get_mut(*object) {
                     body.set_enabled(!body.is_enabled());
                 }
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectToggle failed!");
             }
             LoraToMainCommand::TextGetBounds { uuid } => {
                 let mut bounds: Option<[i32; 4]> = None;
@@ -1153,14 +1255,16 @@ impl Engine {
                     ]);
                 }
 
-                _ = self
-                    .lora_rtrn
-                    .send(MainToLoraCommand::ReturnTextGetBounds { bounds });
+                self.lora_rtrn
+                    .send(MainToLoraCommand::ReturnTextGetBounds { bounds })
+                    .expect("Sending ReturnTextGetBounds tx command failed!");
             }
             LoraToMainCommand::SoundPlay { uuid } => {
                 let sound: &LoraSound = self.lora_sounds.get(&uuid).unwrap();
                 self.sink.mixer().add(sound.source.clone());
-                _ = self.lora_rtrn.send(MainToLoraCommand::Return);
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for SoundPlay failed!");
             }
         }
     }

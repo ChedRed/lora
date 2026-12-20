@@ -15,9 +15,9 @@ impl UserData for LoraTextRef {
         fields.add_field_method_get("id", |_, this| Ok(this.uuid));
         fields.add_field_function_get("bounds", |lua, this| {
             let that = this.borrow::<LoraTextRef>().unwrap();
-            _ = that
-                .tx
-                .send(LoraToMainCommand::TextGetBounds { uuid: that.uuid });
+            that.tx
+                .send(LoraToMainCommand::TextGetBounds { uuid: that.uuid })
+                .expect("Sending TextGetBounds tx command failed!");
             let mut real_position: [f32; 2] = [0., 0.];
             match that.rx.recv().unwrap() {
                 MainToLoraCommand::ReturnObjectGetWorld { position } => {
@@ -27,12 +27,17 @@ impl UserData for LoraTextRef {
             }
 
             let store = lua.create_table().unwrap();
-            _ = store.raw_set("x", real_position[0]);
-            _ = store.raw_set("y", real_position[1]);
+            store
+                .raw_set("x", real_position[0])
+                .expect("Setting x component of lua table failed!");
+            store
+                .raw_set("y", real_position[1])
+                .expect("Setting y component of lua table failed!");
 
             let mt = lua.create_table()?;
 
-            _ = mt.raw_set("__index", store);
+            mt.raw_set("__index", store)
+                .expect("Setting __index component of lua table failed!");
 
             let tx2 = that.tx.clone();
             let rx2 = that.rx.clone();
@@ -45,14 +50,15 @@ impl UserData for LoraTextRef {
                         this.raw_set(key.clone(), value)?;
                         let x = this.raw_get::<f32>("x").unwrap_or_default();
                         let y = this.raw_get::<f32>("y").unwrap_or_default();
-                        _ = tx2.send(LoraToMainCommand::ObjectSetWorld {
+                        tx2.send(LoraToMainCommand::ObjectSetWorld {
                             parent_uuid: that.uuid,
                             uuid: that.uuid,
                             x,
                             y,
                             c: key,
-                        });
-                        _ = rx2.recv();
+                        })
+                        .expect("Sending ObjectSetWorld tx command failed!");
+                        rx2.recv().expect("Receiving rx failed!");
                         Ok(())
                     },
                 )?,
@@ -93,8 +99,8 @@ impl LoraText {
         let mut buffer = Buffer::new(&mut fontgod.fonts, Metrics::relative(size, 1.)); // TODO: Allow wrap and line height to be defined
         buffer.set_text(
             text.as_str(),
-            &Attrs::new(),
-            glyphon::Shaping::Advanced,
+            &Attrs::new().family(glyphon::Family::SansSerif),
+            glyphon::Shaping::Basic,
             Some(Align::Left),
         );
 

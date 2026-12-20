@@ -26,12 +26,14 @@ impl UserData for LoraSpawnerRef {
     }
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("spawn", |_, this, (x, y, r)| {
-            _ = this.tx.send(LoraToMainCommand::SpawnerSpawn {
-                uuid: this.uuid,
-                x,
-                y,
-                r,
-            });
+            this.tx
+                .send(LoraToMainCommand::SpawnerSpawn {
+                    uuid: this.uuid,
+                    x,
+                    y,
+                    r,
+                })
+                .expect("Sending SpawnerSpawn tx command failed!");
             let mut real_object: Option<LoraObjectRef> = None;
             match this.rx.recv().unwrap() {
                 MainToLoraCommand::ReturnNewObject { object } => {

@@ -20,10 +20,10 @@ impl UserData for LoraSoundRef {
 
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("play", |_, this, ()| {
-            _ = this
-                .tx
-                .send(LoraToMainCommand::SoundPlay { uuid: this.uuid });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::SoundPlay { uuid: this.uuid })
+                .expect("Sending SoundPlay tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
     }

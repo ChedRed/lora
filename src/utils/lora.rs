@@ -45,192 +45,226 @@ impl Lora {
 
         let set = lua.create_table().unwrap();
         let set_physics = lua.create_table().unwrap();
-        _ = set_physics.set(
-            "gravity",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.set.physics.gravity
-                move |_, (x, y)| {
-                    _ = tx.send(LoraToMainCommand::SetPhysicsGravity { x, y });
-                    _ = rx.recv();
-                    Ok(())
-                }
-            })
-            .unwrap(),
-        );
-        _ = set_physics.set(
-            "hertz",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.set.physics.hertz
-                move |_, hz| {
-                    _ = tx.send(LoraToMainCommand::SetPhysicsHertz { hz });
-                    _ = rx.recv();
-                    Ok(())
-                }
-            })
-            .unwrap(),
-        );
+        set_physics
+            .set(
+                "gravity",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.set.physics.gravity
+                    move |_, (x, y)| {
+                        tx.send(LoraToMainCommand::SetPhysicsGravity { x, y })
+                            .expect("Sending SetPhysicsGravity tx command failed!");
+                        rx.recv().expect("Receiving rx failed!");
+                        Ok(())
+                    }
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.set.physics.gravity function failed!");
+        set_physics
+            .set(
+                "hertz",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.set.physics.hertz
+                    move |_, hz| {
+                        tx.send(LoraToMainCommand::SetPhysicsHertz { hz })
+                            .expect("Sending SetPhysicsHertz tx command failed!");
+                        rx.recv().expect("Receiving rx failed!");
+                        Ok(())
+                    }
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.set.physics.hertz function failed!");
         let set_window = lua.create_table().unwrap();
-        _ = set_window.set(
-            "title",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.set.window.title
-                move |_, text| {
-                    _ = tx.send(LoraToMainCommand::SetWindowTitle { text });
-                    _ = rx.recv();
-                    Ok(())
-                }
-            })
-            .unwrap(),
-        );
-        _ = set_window.set(
-            "size",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.set.window.size
-                move |_, (w, h)| {
-                    _ = tx.send(LoraToMainCommand::SetWindowSize { w, h });
-                    _ = rx.recv();
-                    Ok(())
-                }
-            })
-            .unwrap(),
-        );
-        _ = set_window.set(
-            "resizable",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.set.window.resizable
-                move |_, is| {
-                    _ = tx.send(LoraToMainCommand::SetWindowResizable { is });
-                    _ = rx.recv();
-                    Ok(())
-                }
-            })
-            .unwrap(),
-        );
+        set_window
+            .set(
+                "title",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.set.window.title
+                    move |_, text| {
+                        tx.send(LoraToMainCommand::SetWindowTitle { text })
+                            .expect("Sending SetWindowTitle tx command failed!");
+                        rx.recv().expect("Receiving rx failed!");
+                        Ok(())
+                    }
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.set.window.title function failed!");
+        set_window
+            .set(
+                "size",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.set.window.size
+                    move |_, (w, h)| {
+                        tx.send(LoraToMainCommand::SetWindowSize { w, h })
+                            .expect("Sending SetWindowSize tx command failed!");
+                        rx.recv().expect("Receiving rx failed!");
+                        Ok(())
+                    }
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.set.window.size function failed!");
+        set_window
+            .set(
+                "resizable",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.set.window.resizable
+                    move |_, is| {
+                        tx.send(LoraToMainCommand::SetWindowResizable { is })
+                            .expect("Sending SetWindowResizable tx command failed!");
+                        rx.recv().expect("Receiving rx failed!");
+                        Ok(())
+                    }
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.set.window.resizable function failed!");
         let set_camera = lua.create_table().unwrap();
-        _ = set_camera.set(
-            "position",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.set.camera.position
-                move |_, (x, y)| {
-                    _ = tx.send(LoraToMainCommand::SetCameraPosition { x, y });
-                    _ = rx.recv();
-                    Ok(())
-                }
-            })
-            .unwrap(),
-        );
-        _ = set_camera.set(
-            "scale",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.set.camera.scale
-                move |_, (w, h)| {
-                    _ = tx.send(LoraToMainCommand::SetCameraScale { w, h });
-                    _ = rx.recv();
-                    Ok(())
-                }
-            })
-            .unwrap(),
-        );
+        set_camera
+            .set(
+                "position",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.set.camera.position
+                    move |_, (x, y)| {
+                        tx.send(LoraToMainCommand::SetCameraPosition { x, y })
+                            .expect("Sending SetCameraPosition tx command failed!");
+                        rx.recv().expect("Receiving rx failed!");
+                        Ok(())
+                    }
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.set.camera.position function failed!");
+        set_camera
+            .set(
+                "scale",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.set.camera.scale
+                    move |_, (w, h)| {
+                        tx.send(LoraToMainCommand::SetCameraScale { w, h })
+                            .expect("Sending SetCameraScale tx command failed!");
+                        rx.recv().expect("Receiving rx failed!");
+                        Ok(())
+                    }
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.set.camera.scale function failed!");
 
         let get = lua.create_table().unwrap();
         let get_window = lua.create_table().unwrap();
-        _ = get_window.set(
-            "size",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.get.window.size
-                move |_, ()| {
-                    let mut nw: u32 = 0;
-                    let mut nh: u32 = 0;
-                    _ = tx.try_send(LoraToMainCommand::GetWindowSize);
-                    match rx.recv().unwrap() {
-                        MainToLoraCommand::ReturnGetWindowSize { w, h } => {
-                            nw = w;
-                            nh = h;
+        get_window
+            .set(
+                "size",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.get.window.size
+                    move |_, ()| {
+                        let mut nw: u32 = 0;
+                        let mut nh: u32 = 0;
+                        tx.try_send(LoraToMainCommand::GetWindowSize)
+                            .expect("Sending GetWindowSize tx command failed!");
+                        match rx.recv().unwrap() {
+                            MainToLoraCommand::ReturnGetWindowSize { w, h } => {
+                                nw = w;
+                                nh = h;
+                            }
+                            _ => {}
                         }
-                        _ => {}
+                        Ok((nw, nh))
                     }
-                    Ok((nw, nh))
-                }
-            })
-            .unwrap(),
-        );
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.set.window.size function failed!");
         let get_key = lua.create_table().unwrap();
-        _ = get_key.set(
-            "state",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.get.key.state
-                move |_, key| {
-                    let mut pressed: bool = false;
-                    _ = tx.try_send(LoraToMainCommand::GetKeyPressed { key });
-                    match rx.recv().unwrap() {
-                        MainToLoraCommand::ReturnKeyPressed { key } => {
-                            pressed = key;
+        get_key
+            .set(
+                "state",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.get.key.state
+                    move |_, key| {
+                        let mut pressed: bool = false;
+                        tx.try_send(LoraToMainCommand::GetKeyPressed { key })
+                            .expect("Sending GetKeyPressed tx command failed!");
+                        match rx.recv().unwrap() {
+                            MainToLoraCommand::ReturnKeyPressed { key } => {
+                                pressed = key;
+                            }
+                            _ => {}
                         }
-                        _ => {}
+                        Ok(pressed)
                     }
-                    Ok(pressed)
-                }
-            })
-            .unwrap(),
-        );
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.get.key.state function failed!");
         let get_camera = lua.create_table().unwrap();
-        _ = get_camera.set(
-            "position",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.get.camera.position
-                move |_, ()| {
-                    let mut position: [f32; 2] = [0., 0.];
-                    _ = tx.try_send(LoraToMainCommand::GetCameraPosition);
-                    match rx.recv().unwrap() {
-                        MainToLoraCommand::ReturnCameraPosition { x, y } => {
-                            position = [x, y];
+        get_camera
+            .set(
+                "position",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.get.camera.position
+                    move |_, ()| {
+                        let mut position: [f32; 2] = [0., 0.];
+                        tx.try_send(LoraToMainCommand::GetCameraPosition)
+                            .expect("Sending GetCameraPosition tx command failed!");
+                        match rx.recv().unwrap() {
+                            MainToLoraCommand::ReturnCameraPosition { x, y } => {
+                                position = [x, y];
+                            }
+                            _ => {}
                         }
-                        _ => {}
+                        Ok(position)
                     }
-                    Ok(position)
-                }
-            })
-            .unwrap(),
-        );
-        _ = get_camera.set(
-            "scale",
-            lua.create_function({
-                let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.get.camera.scale
-                move |_, ()| {
-                    let mut scale: [f32; 2] = [0., 0.];
-                    _ = tx.try_send(LoraToMainCommand::GetCameraScale);
-                    match rx.recv().unwrap() {
-                        MainToLoraCommand::ReturnCameraScale { w, h } => {
-                            scale = [w, h];
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.get.camera.position function failed!");
+        get_camera
+            .set(
+                "scale",
+                lua.create_function({
+                    let tx = main_cmd.clone();
+                    let rx = main_rtrn.clone(); // lora.get.camera.scale
+                    move |_, ()| {
+                        let mut scale: [f32; 2] = [0., 0.];
+                        tx.try_send(LoraToMainCommand::GetCameraScale)
+                            .expect("Sending GetCameraScale tx command failed!");
+                        match rx.recv().unwrap() {
+                            MainToLoraCommand::ReturnCameraScale { w, h } => {
+                                scale = [w, h];
+                            }
+                            _ => {}
                         }
-                        _ => {}
+                        Ok(scale)
                     }
-                    Ok(scale)
-                }
-            })
-            .unwrap(),
-        );
+                })
+                .unwrap(),
+            )
+            .expect("Creating lora.get.camera.scale function failed!");
 
         let new = lua.create_table().unwrap();
-        _ = new.set(
+        new.set(
             "border",
             lua.create_function({
                 let tx = main_cmd.clone();
-                let rx = main_rtrn.clone();
+                let rx = main_rtrn.clone(); // lora.new.border
 
                 move |_, (points, indices)| {
-                    _ = tx.send(LoraToMainCommand::NewBorder { points, indices });
+                    tx.send(LoraToMainCommand::NewBorder { points, indices })
+                        .expect("Sending NewBorder tx command failed!");
                     let mut new_border: Option<LoraBorderRef> = None;
                     match rx.recv().unwrap() {
                         MainToLoraCommand::ReturnNewBorder { border } => {
@@ -242,14 +276,16 @@ impl Lora {
                 }
             })
             .unwrap(),
-        );
-        _ = new.set(
+        )
+        .expect("Creating lora.new.border function failed!");
+        new.set(
             "image",
             lua.create_function({
                 let tx = main_cmd.clone();
-                let rx = main_rtrn.clone(); // lora.new.shape
+                let rx = main_rtrn.clone(); // lora.new.image
                 move |_, (image, scale)| {
-                    _ = tx.send(LoraToMainCommand::NewImage { image, scale });
+                    tx.send(LoraToMainCommand::NewImage { image, scale })
+                        .expect("Sending NewImage tx command failed!");
                     let mut new_image: Option<LoraShapeRef> = None;
                     match rx.recv().unwrap() {
                         MainToLoraCommand::ReturnNewImage { image } => {
@@ -262,14 +298,16 @@ impl Lora {
                 }
             })
             .unwrap(),
-        );
-        _ = new.set(
+        )
+        .expect("Creating lora.new.shape function failed!");
+        new.set(
             "shape",
             lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.shape
                 move |_, (kind, w, h, color)| {
-                    _ = tx.send(LoraToMainCommand::NewShape { kind, w, h, color });
+                    tx.send(LoraToMainCommand::NewShape { kind, w, h, color })
+                        .expect("Sending NewShape tx command failed!");
                     let mut new_shape: Option<LoraShapeRef> = None;
                     match rx.recv().unwrap() {
                         MainToLoraCommand::ReturnNewShape { shape } => {
@@ -282,17 +320,19 @@ impl Lora {
                 }
             })
             .unwrap(),
-        );
-        _ = new.set(
+        )
+        .expect("Creating lora.new.shape function failed!");
+        new.set(
             "mesh",
             lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.mesh
                 move |_, (vertices, indices): (Vec<[f32; 8]>, Vec<u32>)| {
-                    _ = tx.send(LoraToMainCommand::NewMesh {
+                    tx.send(LoraToMainCommand::NewMesh {
                         vertices: vertices.clone(),
                         indices,
-                    });
+                    })
+                    .expect("Sending NewMesh tx command failed!");
                     let mut new_mesh: Option<LoraShapeRef> = None;
                     match rx.recv().unwrap() {
                         MainToLoraCommand::ReturnNewMesh { mesh } => {
@@ -305,17 +345,19 @@ impl Lora {
                 }
             })
             .unwrap(),
-        );
-        _ = new.set(
+        )
+        .expect("Creating lora.new.mesh function failed!");
+        new.set(
             "collider",
             lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.collider
                 move |_, (shape, collision): (UserDataRef<LoraShapeRef>, String)| {
-                    _ = tx.send(LoraToMainCommand::NewCollider {
+                    tx.send(LoraToMainCommand::NewCollider {
                         shape: shape.clone(),
                         collision,
-                    });
+                    })
+                    .expect("Sending NewCollider tx command failed!");
                     let mut new_collider: Option<LoraColliderRef> = None;
                     match rx.recv().unwrap() {
                         MainToLoraCommand::ReturnNewCollider { collider } => {
@@ -328,8 +370,9 @@ impl Lora {
                 }
             })
             .unwrap(),
-        );
-        _ = new.set(
+        )
+        .expect("Creating lora.new.collider function failed!");
+        new.set(
             "spawner",
             lua.create_function({
                 let tx = main_cmd.clone();
@@ -339,10 +382,11 @@ impl Lora {
                     Option<UserDataRef<LoraShapeRef>>,
                     Option<UserDataRef<LoraColliderRef>>,
                 )| {
-                    _ = tx.send(LoraToMainCommand::NewSpawner {
+                    tx.send(LoraToMainCommand::NewSpawner {
                         shape: shape.as_deref().cloned(),
                         collider: collider.as_deref().cloned(),
-                    });
+                    })
+                    .expect("Sending NewSpawner tx command failed!");
                     let mut new_spawner: Option<LoraSpawnerRef> = None;
                     match rx.recv().unwrap() {
                         MainToLoraCommand::ReturnNewSpawner { spawner } => {
@@ -355,14 +399,16 @@ impl Lora {
                 }
             })
             .unwrap(),
-        );
-        _ = new.set(
+        )
+        .expect("Creating lora.new.spawner function failed!");
+        new.set(
             "sound",
             lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.sound
                 move |_, sound| {
-                    _ = tx.send(LoraToMainCommand::NewSound { sound });
+                    tx.send(LoraToMainCommand::NewSound { sound })
+                        .expect("Sending NewSound tx command failed!");
                     let mut new_sound: Option<LoraSoundRef> = None;
                     match rx.recv().unwrap() {
                         MainToLoraCommand::ReturnNewSound { sound } => {
@@ -375,14 +421,15 @@ impl Lora {
                 }
             })
             .unwrap(),
-        );
-        _ = new.set(
+        )
+        .expect("Creating lora.new.sound function failed!");
+        new.set(
             "text",
             lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.new.text
                 move |_, (text, position, bounds, size, color, wrap, align)| {
-                    _ = tx.send(LoraToMainCommand::NewText {
+                    tx.send(LoraToMainCommand::NewText {
                         text,
                         position,
                         bounds,
@@ -390,7 +437,8 @@ impl Lora {
                         color,
                         wrap,
                         align,
-                    });
+                    })
+                    .expect("Sending NewText tx command failed!");
                     let mut new_text: Option<LoraTextRef> = None;
                     match rx.recv().unwrap() {
                         MainToLoraCommand::ReturnNewText { text } => {
@@ -403,16 +451,17 @@ impl Lora {
                 }
             })
             .unwrap(),
-        );
+        )
+        .expect("Creating lora.new.text function failed!");
 
         let draw = lua.create_table().unwrap();
-        _ = draw.set(
+        draw.set(
             "rect",
             lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.draw.rect
                 move |_, (x, y, w, h, r, color): (f32, f32, f32, f32, f32, [f32; 4])| {
-                    _ = tx.send(LoraToMainCommand::DrawPrimitive {
+                    tx.send(LoraToMainCommand::DrawPrimitive {
                         x,
                         y,
                         w,
@@ -420,20 +469,22 @@ impl Lora {
                         r: r.to_radians(),
                         color,
                         label: 0,
-                    });
-                    _ = rx.recv();
+                    })
+                    .expect("Sending DrawPrimitive (rect) tx command failed!");
+                    rx.recv().expect("Receiving rx failed!");
                     Ok(())
                 }
             })
             .unwrap(),
-        );
-        _ = draw.set(
+        )
+        .expect("Creating lora.draw.rect function failed!");
+        draw.set(
             "circle",
             lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.draw.circle
                 move |_, (x, y, r, color): (f32, f32, f32, [f32; 4])| {
-                    _ = tx.send(LoraToMainCommand::DrawPrimitive {
+                    tx.send(LoraToMainCommand::DrawPrimitive {
                         x,
                         y,
                         w: 0.,
@@ -441,20 +492,22 @@ impl Lora {
                         r,
                         color,
                         label: 1,
-                    });
-                    _ = rx.recv();
+                    })
+                    .expect("Sending DrawPrimitive (circle) tx command failed!");
+                    rx.recv().expect("Receiving rx failed!");
                     Ok(())
                 }
             })
             .unwrap(),
-        );
-        _ = draw.set(
+        )
+        .expect("Creating lora.draw.circle function failed!");
+        draw.set(
             "line",
             lua.create_function({
                 let tx = main_cmd.clone();
                 let rx = main_rtrn.clone(); // lora.draw.line
                 move |_, (x1, y1, x2, y2, r, color): (f32, f32, f32, f32, f32, [f32; 4])| {
-                    _ = tx.send(LoraToMainCommand::DrawPrimitive {
+                    tx.send(LoraToMainCommand::DrawPrimitive {
                         x: x1,
                         y: y1,
                         w: x2,
@@ -462,28 +515,42 @@ impl Lora {
                         r: r.to_radians(),
                         color,
                         label: 2,
-                    });
-                    _ = rx.recv();
+                    })
+                    .expect("Sending DrawPrimitive (line) tx command failed!");
+                    rx.recv().expect("Receiving rx failed!");
                     Ok(())
                 }
             })
             .unwrap(),
-        );
+        )
+        .expect("Creating lora.draw.line function failed!");
 
-        _ = set.set("window", set_window);
-        _ = set.set("physics", set_physics);
-        _ = set.set("camera", set_camera);
+        set.set("window", set_window)
+            .expect("Setting lora.set.window function set failed!");
+        set.set("physics", set_physics)
+            .expect("Setting lora.set.physics function set failed!");
+        set.set("camera", set_camera)
+            .expect("Setting lora.set.camera function set failed!");
 
-        _ = get.set("key", get_key);
-        _ = get.set("camera", get_camera);
-        _ = get.set("window", get_window);
+        get.set("window", get_window)
+            .expect("Setting lora.get.window function set failed!");
+        get.set("camera", get_camera)
+            .expect("Setting lora.get.camera function set failed!");
+        get.set("key", get_key)
+            .expect("Setting lora.get.key function set failed!");
 
-        _ = lora.set("set", set);
-        _ = lora.set("get", get);
-        _ = lora.set("draw", draw);
-        _ = lora.set("new", new);
+        lora.set("set", set)
+            .expect("Setting lora.set function set failed!");
+        lora.set("get", get)
+            .expect("Setting lora.get function set failed!");
+        lora.set("draw", draw)
+            .expect("Setting lora.draw function set failed!");
+        lora.set("new", new)
+            .expect("Setting lora.new function set failed!");
 
-        _ = lua.globals().set("lora", lora.clone());
+        lua.globals()
+            .set("lora", lora.clone())
+            .expect("Setting lora function set failed!");
         match lua.load(code).exec() {
             Ok(()) => {
                 if verbose {
@@ -645,110 +712,146 @@ impl Lora {
                 MainToLoraCall::Load => {
                     match &self.lora_load {
                         Some(func) => {
-                            _ = func.call::<()>(());
+                            func.call::<()>(())
+                                .expect("Calling function lora.load failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Load);
+                    self.main_back
+                        .send(LoraToMainCall::Load)
+                        .expect("Sending Load tx command failed!");
                 }
                 MainToLoraCall::Resized { x, y } => {
                     match &self.lora_resized {
                         Some(func) => {
-                            _ = func.call::<()>((x, y));
+                            func.call::<()>((x, y))
+                                .expect("Calling function lora.resized failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Resized);
+                    self.main_back
+                        .send(LoraToMainCall::Resized)
+                        .expect("Sending Resized tx command failed!");
                 }
-                MainToLoraCall::Keypressed { code } => {
+                MainToLoraCall::KeyPressed { code } => {
                     match &self.lora_keypressed {
                         Some(func) => {
-                            _ = func.call::<()>(code);
+                            func.call::<()>(code)
+                                .expect("Calling function lora.keypressed failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Keypressed);
+                    self.main_back
+                        .send(LoraToMainCall::KeyPressed)
+                        .expect("Sending KeyPressed tx command failed!");
                 }
-                MainToLoraCall::Keyreleased { code } => {
+                MainToLoraCall::KeyReleased { code } => {
                     match &self.lora_keyreleased {
                         Some(func) => {
-                            _ = func.call::<()>(code);
+                            func.call::<()>(code)
+                                .expect("Calling function lora.keyreleased failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Keyreleased);
+                    self.main_back
+                        .send(LoraToMainCall::KeyReleased)
+                        .expect("Sending KeyReleased tx command failed!");
                 }
-                MainToLoraCall::Mousepressed { x, y, button } => {
+                MainToLoraCall::MousePressed { x, y, button } => {
                     match &self.lora_mousepressed {
                         Some(func) => {
-                            _ = func.call::<()>((x, y, button));
+                            func.call::<()>((x, y, button))
+                                .expect("Calling function lora.mousepressed failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Mousepressed);
+                    self.main_back
+                        .send(LoraToMainCall::MousePressed)
+                        .expect("Sending MousePressed tx command failed!");
                 }
-                MainToLoraCall::Mousereleased { x, y, button } => {
+                MainToLoraCall::MouseReleased { x, y, button } => {
                     match &self.lora_mousereleased {
                         Some(func) => {
-                            _ = func.call::<()>((x, y, button));
+                            func.call::<()>((x, y, button))
+                                .expect("Calling function lora.mousereleased failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Mousereleased);
+                    self.main_back
+                        .send(LoraToMainCall::MouseReleased)
+                        .expect("Sending MouseReleased tx command failed!");
                 }
                 MainToLoraCall::MouseMoved { motion } => {
                     match &self.lora_mousemoved {
                         Some(func) => {
-                            _ = func.call::<()>((motion.0, motion.1));
+                            func.call::<()>((motion.0, motion.1))
+                                .expect("Calling function lora.mousemoved failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::MouseMoved);
+                    self.main_back
+                        .send(LoraToMainCall::MouseMoved)
+                        .expect("Sending MouseMoved tx command failed!");
                 }
                 MainToLoraCall::MouseScrolled { motion } => {
                     match &self.lora_mousescrolled {
                         Some(func) => {
-                            _ = func.call::<()>((motion.0, motion.1));
+                            func.call::<()>((motion.0, motion.1))
+                                .expect("Calling function lora.mousescrolled failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::MouseScrolled);
+                    self.main_back
+                        .send(LoraToMainCall::MouseScrolled)
+                        .expect("Sending MouseScrolled tx command failed!");
                 }
                 MainToLoraCall::Collision { one, two } => {
                     match &self.lora_collision {
                         Some(func) => {
-                            _ = func.call::<()>((one, two));
+                            func.call::<()>((one, two))
+                                .expect("Calling function lora.collision failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Collision);
+                    self.main_back
+                        .send(LoraToMainCall::Collision)
+                        .expect("Sending Collision tx command failed!");
                 }
                 MainToLoraCall::Update { delta } => {
                     match &self.lora_update {
                         Some(func) => {
-                            _ = func.call::<()>(delta);
+                            func.call::<()>(delta)
+                                .expect("Calling function lora.update failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Update);
+                    self.main_back
+                        .send(LoraToMainCall::Update)
+                        .expect("Sending Update tx command failed!");
                 }
                 MainToLoraCall::Render => {
                     match &self.lora_render {
                         Some(func) => {
-                            _ = func.call::<()>(());
+                            func.call::<()>(())
+                                .expect("Calling function lora.render failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Render);
+                    self.main_back
+                        .send(LoraToMainCall::Render)
+                        .expect("Sending Render tx command failed!");
                 }
                 MainToLoraCall::Exit => {
                     match &self.lora_exit {
                         Some(func) => {
-                            _ = func.call::<()>(());
+                            func.call::<()>(())
+                                .expect("Calling function lora.exit failed!");
                         }
                         _ => {}
                     }
-                    _ = self.main_back.send(LoraToMainCall::Exit);
+                    self.main_back
+                        .send(LoraToMainCall::Exit)
+                        .expect("Sending Exit tx command failed!");
                     break;
                 }
             }

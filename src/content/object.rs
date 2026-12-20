@@ -18,10 +18,12 @@ impl UserData for LoraObjectRef {
 
         fields.add_field_function_get("world", |lua, this| {
             let that = this.borrow::<LoraObjectRef>().unwrap();
-            _ = that.tx.send(LoraToMainCommand::ObjectGetWorld {
-                parent_uuid: that.parent_uuid,
-                uuid: that.uuid,
-            });
+            that.tx
+                .send(LoraToMainCommand::ObjectGetWorld {
+                    parent_uuid: that.parent_uuid,
+                    uuid: that.uuid,
+                })
+                .expect("Sending ObjectGetWorld tx command failed!");
             let mut real_position: [f32; 2] = [0., 0.];
             match that.rx.recv().unwrap() {
                 MainToLoraCommand::ReturnObjectGetWorld { position } => {
@@ -31,12 +33,17 @@ impl UserData for LoraObjectRef {
             }
 
             let store = lua.create_table().unwrap();
-            _ = store.raw_set("x", real_position[0]);
-            _ = store.raw_set("y", real_position[1]);
+            store
+                .raw_set("x", real_position[0])
+                .expect("Setting x component of lua table failed!");
+            store
+                .raw_set("y", real_position[1])
+                .expect("Setting y component of lua table failed!");
 
             let mt = lua.create_table()?;
 
-            _ = mt.raw_set("__index", store);
+            mt.raw_set("__index", store)
+                .expect("Setting __index component of lua table failed!");
 
             let tx2 = that.tx.clone();
             let rx2 = that.rx.clone();
@@ -49,14 +56,15 @@ impl UserData for LoraObjectRef {
                         this.raw_set(key.clone(), value)?;
                         let x = this.raw_get::<f32>("x").unwrap_or_default();
                         let y = this.raw_get::<f32>("y").unwrap_or_default();
-                        _ = tx2.send(LoraToMainCommand::ObjectSetWorld {
+                        tx2.send(LoraToMainCommand::ObjectSetWorld {
                             parent_uuid: that.parent_uuid,
                             uuid: that.uuid,
                             x,
                             y,
                             c: key,
-                        });
-                        _ = rx2.recv();
+                        })
+                        .expect("Sending ObjectSetWorld tx command failed!");
+                        rx2.recv().expect("Receiving rx failed!");
                         Ok(())
                     },
                 )?,
@@ -83,23 +91,27 @@ impl UserData for LoraObjectRef {
                 c += "y";
             }
 
-            _ = that.tx.send(LoraToMainCommand::ObjectSetWorld {
-                parent_uuid: that.parent_uuid,
-                uuid: that.uuid,
-                x: x.unwrap_or_default(),
-                y: y.unwrap_or_default(),
-                c,
-            });
-            _ = that.rx.recv();
+            that.tx
+                .send(LoraToMainCommand::ObjectSetWorld {
+                    parent_uuid: that.parent_uuid,
+                    uuid: that.uuid,
+                    x: x.unwrap_or_default(),
+                    y: y.unwrap_or_default(),
+                    c,
+                })
+                .expect("Sending ObjectSetWorld tx command failed!");
+            that.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
 
         fields.add_field_function_get("position", |lua, this| {
             let that = this.borrow::<LoraObjectRef>().unwrap();
-            _ = that.tx.send(LoraToMainCommand::ObjectGetPosition {
-                parent_uuid: that.parent_uuid,
-                uuid: that.uuid,
-            });
+            that.tx
+                .send(LoraToMainCommand::ObjectGetPosition {
+                    parent_uuid: that.parent_uuid,
+                    uuid: that.uuid,
+                })
+                .expect("Sending ObjectGetPosition tx command failed!");
             let mut real_position: [f32; 2] = [0., 0.];
             match that.rx.recv().unwrap() {
                 MainToLoraCommand::ReturnObjectGetPosition { position } => {
@@ -109,12 +121,17 @@ impl UserData for LoraObjectRef {
             }
 
             let store = lua.create_table().unwrap();
-            _ = store.raw_set("x", real_position[0]);
-            _ = store.raw_set("y", real_position[1]);
+            store
+                .raw_set("x", real_position[0])
+                .expect("Setting x component of lua table failed!");
+            store
+                .raw_set("y", real_position[1])
+                .expect("Setting y component of lua table failed!");
 
             let mt = lua.create_table().unwrap();
 
-            _ = mt.raw_set("__index", store);
+            mt.raw_set("__index", store)
+                .expect("Setting __index component of lua table failed!");
 
             let tx2 = that.tx.clone();
             let rx2 = that.rx.clone();
@@ -127,14 +144,15 @@ impl UserData for LoraObjectRef {
                         this.raw_set(key.clone(), value)?;
                         let x = this.raw_get::<f32>("x").unwrap_or_default();
                         let y = this.raw_get::<f32>("y").unwrap_or_default();
-                        _ = tx2.send(LoraToMainCommand::ObjectSetPosition {
+                        tx2.send(LoraToMainCommand::ObjectSetPosition {
                             parent_uuid: that.parent_uuid,
                             uuid: that.uuid,
                             x,
                             y,
                             c: key,
-                        });
-                        _ = rx2.recv();
+                        })
+                        .expect("Sending ObjectSetPosition tx command failed!");
+                        rx2.recv().expect("Receiving rx failed!");
                         Ok(())
                     },
                 )?,
@@ -161,23 +179,27 @@ impl UserData for LoraObjectRef {
                 c += "y";
             }
 
-            _ = that.tx.send(LoraToMainCommand::ObjectSetPosition {
-                parent_uuid: that.parent_uuid,
-                uuid: that.uuid,
-                x: x.unwrap_or_default(),
-                y: y.unwrap_or_default(),
-                c,
-            });
-            _ = that.rx.recv();
+            that.tx
+                .send(LoraToMainCommand::ObjectSetPosition {
+                    parent_uuid: that.parent_uuid,
+                    uuid: that.uuid,
+                    x: x.unwrap_or_default(),
+                    y: y.unwrap_or_default(),
+                    c,
+                })
+                .expect("Sending ObjectSetPosition tx command failed!");
+            that.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
 
         fields.add_field_function_get("motion", |lua, this| {
             let that = this.borrow::<LoraObjectRef>().unwrap();
-            _ = that.tx.send(LoraToMainCommand::ObjectGetMotion {
-                parent_uuid: that.parent_uuid,
-                uuid: that.uuid,
-            });
+            that.tx
+                .send(LoraToMainCommand::ObjectGetMotion {
+                    parent_uuid: that.parent_uuid,
+                    uuid: that.uuid,
+                })
+                .expect("Sending ObjectGetMotion tx command failed!");
             let mut real_motion: [f32; 3] = [0., 0., 0.];
             match that.rx.recv().unwrap() {
                 MainToLoraCommand::ReturnObjectGetMotion { motion } => {
@@ -187,13 +209,20 @@ impl UserData for LoraObjectRef {
             }
 
             let store = lua.create_table().unwrap();
-            _ = store.raw_set("x", real_motion[0]);
-            _ = store.raw_set("y", real_motion[1]);
-            _ = store.raw_set("r", real_motion[2]);
+            store
+                .raw_set("x", real_motion[0])
+                .expect("Setting x component of lua table failed!");
+            store
+                .raw_set("y", real_motion[1])
+                .expect("Setting y component of lua table failed!");
+            store
+                .raw_set("r", real_motion[2])
+                .expect("Setting r component of lua table failed!");
 
             let mt = lua.create_table()?;
 
-            _ = mt.raw_set("__index", store);
+            mt.raw_set("__index", store)
+                .expect("Setting __index component of lua table failed!");
 
             let tx2 = that.tx.clone();
             let rx2 = that.rx.clone();
@@ -207,7 +236,7 @@ impl UserData for LoraObjectRef {
                         let x = this.raw_get::<f32>("x").unwrap_or_default();
                         let y = this.raw_get::<f32>("y").unwrap_or_default();
                         let r = this.raw_get::<f32>("r").unwrap_or_default();
-                        _ = tx2.send(LoraToMainCommand::ObjectSetMotion {
+                        tx2.send(LoraToMainCommand::ObjectSetMotion {
                             // TODO: Implement partial/component function
                             parent_uuid: that.parent_uuid,
                             uuid: that.uuid,
@@ -215,8 +244,9 @@ impl UserData for LoraObjectRef {
                             y,
                             r,
                             c: key,
-                        });
-                        _ = rx2.recv();
+                        })
+                        .expect("Sending ObjectSetMotion tx command failed!");
+                        rx2.recv().expect("Receiving rx failed!");
                         Ok(())
                     },
                 )?,
@@ -246,24 +276,28 @@ impl UserData for LoraObjectRef {
                 c += "r";
             }
 
-            _ = that.tx.send(LoraToMainCommand::ObjectSetMotion {
-                parent_uuid: that.parent_uuid,
-                uuid: that.uuid,
-                x: x.unwrap_or_default(),
-                y: y.unwrap_or_default(),
-                r: r.unwrap_or_default(),
-                c,
-            });
-            _ = that.rx.recv();
+            that.tx
+                .send(LoraToMainCommand::ObjectSetMotion {
+                    parent_uuid: that.parent_uuid,
+                    uuid: that.uuid,
+                    x: x.unwrap_or_default(),
+                    y: y.unwrap_or_default(),
+                    r: r.unwrap_or_default(),
+                    c,
+                })
+                .expect("Sending ObjectSetMotion tx command failed!");
+            that.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
 
         fields.add_field_function_get("angle", |_, this| {
             let that = this.borrow::<LoraObjectRef>().unwrap();
-            _ = that.tx.send(LoraToMainCommand::ObjectAngle {
-                parent_uuid: that.parent_uuid,
-                uuid: that.uuid,
-            });
+            that.tx
+                .send(LoraToMainCommand::ObjectAngle {
+                    parent_uuid: that.parent_uuid,
+                    uuid: that.uuid,
+                })
+                .expect("Sending ObjectAngle tx command failed!");
             let mut real_angle: f32 = 0.;
             match that.rx.recv().unwrap() {
                 MainToLoraCommand::ReturnObjectGetAngle { angle } => {
@@ -276,96 +310,116 @@ impl UserData for LoraObjectRef {
 
         fields.add_field_function_set("angle", |_, this, r| {
             let that = this.borrow::<LoraObjectRef>().unwrap();
-            _ = that.tx.send(LoraToMainCommand::ObjectSetAngle {
-                parent_uuid: that.parent_uuid,
-                uuid: that.uuid,
-                r,
-            });
-            _ = that.rx.recv();
+            that.tx
+                .send(LoraToMainCommand::ObjectSetAngle {
+                    parent_uuid: that.parent_uuid,
+                    uuid: that.uuid,
+                    r,
+                })
+                .expect("Sending ObjectSetAngle tx command failed!");
+            that.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
     }
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("id", |_, this, ()| Ok(this.uuid));
         methods.add_method("impulse", |_, this, (x, y)| {
-            _ = this.tx.send(LoraToMainCommand::ObjectImpulse {
-                parent_uuid: this.parent_uuid,
-                uuid: this.uuid,
-                x,
-                y,
-            });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::ObjectImpulse {
+                    parent_uuid: this.parent_uuid,
+                    uuid: this.uuid,
+                    x,
+                    y,
+                })
+                .expect("Sending ObjectImpulse tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("force", |_, this, (x, y)| {
-            _ = this.tx.send(LoraToMainCommand::ObjectForce {
-                parent_uuid: this.parent_uuid,
-                uuid: this.uuid,
-                x,
-                y,
-            });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::ObjectForce {
+                    parent_uuid: this.parent_uuid,
+                    uuid: this.uuid,
+                    x,
+                    y,
+                })
+                .expect("Sending ObjectForce tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("shove", |_, this, (x1, y1, x2, y2)| {
-            _ = this.tx.send(LoraToMainCommand::ObjectShove {
-                parent_uuid: this.parent_uuid,
-                uuid: this.uuid,
-                x1,
-                y1,
-                x2,
-                y2,
-            });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::ObjectShove {
+                    parent_uuid: this.parent_uuid,
+                    uuid: this.uuid,
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                })
+                .expect("Sending ObjectShove tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("torque", |_, this, r| {
-            _ = this.tx.send(LoraToMainCommand::ObjectTorque {
-                parent_uuid: this.parent_uuid,
-                uuid: this.uuid,
-                r,
-            });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::ObjectTorque {
+                    parent_uuid: this.parent_uuid,
+                    uuid: this.uuid,
+                    r,
+                })
+                .expect("Sending ObjectTorque tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("show", |_, this, ()| {
-            _ = this.tx.send(LoraToMainCommand::ObjectShow {
-                parent_uuid: this.parent_uuid,
-                uuid: this.uuid,
-            });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::ObjectShow {
+                    parent_uuid: this.parent_uuid,
+                    uuid: this.uuid,
+                })
+                .expect("Sending ObjectShow tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("hide", |_, this, ()| {
-            _ = this.tx.send(LoraToMainCommand::ObjectHide {
-                parent_uuid: this.parent_uuid,
-                uuid: this.uuid,
-            });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::ObjectHide {
+                    parent_uuid: this.parent_uuid,
+                    uuid: this.uuid,
+                })
+                .expect("Sending ObjectHide tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("enable", |_, this, ()| {
-            _ = this.tx.send(LoraToMainCommand::ObjectEnable {
-                parent_uuid: this.parent_uuid,
-                uuid: this.uuid,
-            });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::ObjectEnable {
+                    parent_uuid: this.parent_uuid,
+                    uuid: this.uuid,
+                })
+                .expect("Sending ObjectEnable tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("disable", |_, this, ()| {
-            _ = this.tx.send(LoraToMainCommand::ObjectDisable {
-                parent_uuid: this.parent_uuid,
-                uuid: this.uuid,
-            });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::ObjectDisable {
+                    parent_uuid: this.parent_uuid,
+                    uuid: this.uuid,
+                })
+                .expect("Sending ObjectDisable tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("toggle", |_, this, ()| {
-            _ = this.tx.send(LoraToMainCommand::ObjectToggle {
-                parent_uuid: this.parent_uuid,
-                uuid: this.uuid,
-            });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::ObjectToggle {
+                    parent_uuid: this.parent_uuid,
+                    uuid: this.uuid,
+                })
+                .expect("Sending ObjectToggle tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
     }

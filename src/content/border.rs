@@ -21,9 +21,9 @@ impl UserData for LoraBorderRef {
 
         fields.add_field_function_get("position", |lua, this| {
             let that = this.borrow::<LoraBorderRef>().unwrap();
-            _ = that
-                .tx
-                .send(LoraToMainCommand::BorderPosition { uuid: that.uuid });
+            that.tx
+                .send(LoraToMainCommand::BorderPosition { uuid: that.uuid })
+                .expect("Sending BorderPosition tx command failed!");
             let mut real_position: [f32; 2] = [0., 0.];
 
             match that.rx.recv().unwrap() {
@@ -34,12 +34,17 @@ impl UserData for LoraBorderRef {
             }
 
             let store = lua.create_table().unwrap(); // TODO: move to a separate function
-            _ = store.raw_set("x", real_position[0]);
-            _ = store.raw_set("y", real_position[1]);
+            store
+                .raw_set("x", real_position[0])
+                .expect("Setting x component of lua table failed!");
+            store
+                .raw_set("y", real_position[1])
+                .expect("Setting y component of lua table failed!");
 
             let mt = lua.create_table()?;
 
-            _ = mt.raw_set("__index", store);
+            mt.raw_set("__index", store)
+                .expect("Setting __index component of lua table failed!");
 
             let tx2 = that.tx.clone();
             let rx2 = that.rx.clone();
@@ -52,12 +57,13 @@ impl UserData for LoraBorderRef {
                         this.raw_set(key, value)?;
                         let x = this.raw_get::<f32>("x").unwrap_or(0.);
                         let y = this.raw_get::<f32>("y").unwrap_or(0.);
-                        _ = tx2.send(LoraToMainCommand::BorderSetPosition {
+                        tx2.send(LoraToMainCommand::BorderSetPosition {
                             uuid: that.uuid,
                             x,
                             y,
-                        });
-                        _ = rx2.recv();
+                        })
+                        .expect("Sending BorderSetPosition tx command failed!");
+                        rx2.recv().expect("Receiving rx failed!");
                         Ok(())
                     },
                 )?,
@@ -70,20 +76,22 @@ impl UserData for LoraBorderRef {
         });
         fields.add_field_function_set("position", |_, this, nevw: Table| {
             let that = this.borrow::<LoraBorderRef>().unwrap();
-            _ = that.tx.send(LoraToMainCommand::BorderSetPosition {
-                uuid: that.uuid,
-                x: nevw.raw_get("x").unwrap(),
-                y: nevw.raw_get("y").unwrap(),
-            });
-            _ = that.rx.recv();
+            that.tx
+                .send(LoraToMainCommand::BorderSetPosition {
+                    uuid: that.uuid,
+                    x: nevw.raw_get("x").unwrap(),
+                    y: nevw.raw_get("y").unwrap(),
+                })
+                .expect("Sending BorderSetPosition tx command failed!");
+            that.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
 
         fields.add_field_function_get("angle", |_, this| {
             let that = this.borrow::<LoraBorderRef>().unwrap();
-            _ = that
-                .tx
-                .send(LoraToMainCommand::BorderAngle { uuid: that.uuid });
+            that.tx
+                .send(LoraToMainCommand::BorderAngle { uuid: that.uuid })
+                .expect("Sending BorderAngle tx command failed!");
             let mut real_angle: f32 = 0.;
 
             match that.rx.recv().unwrap() {
@@ -97,35 +105,37 @@ impl UserData for LoraBorderRef {
         });
         fields.add_field_function_set("angle", |_, this, nevw: f32| {
             let that = this.borrow::<LoraBorderRef>().unwrap();
-            _ = that.tx.send(LoraToMainCommand::BorderSetAngle {
-                uuid: that.uuid,
-                r: nevw,
-            });
-            _ = that.rx.recv();
+            that.tx
+                .send(LoraToMainCommand::BorderSetAngle {
+                    uuid: that.uuid,
+                    r: nevw,
+                })
+                .expect("Sending BorderSetAngle tx command failed!");
+            that.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
     }
 
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("enable", |_, this, ()| {
-            _ = this
-                .tx
-                .send(LoraToMainCommand::BorderEnable { uuid: this.uuid });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::BorderEnable { uuid: this.uuid })
+                .expect("Sending BorderEnable tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("disable", |_, this, ()| {
-            _ = this
-                .tx
-                .send(LoraToMainCommand::BorderDisable { uuid: this.uuid });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::BorderDisable { uuid: this.uuid })
+                .expect("Sending BorderDisable tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
         methods.add_method("toggle", |_, this, ()| {
-            _ = this
-                .tx
-                .send(LoraToMainCommand::BorderToggle { uuid: this.uuid });
-            _ = this.rx.recv();
+            this.tx
+                .send(LoraToMainCommand::BorderToggle { uuid: this.uuid })
+                .expect("Sending BorderToggle tx command failed!");
+            this.rx.recv().expect("Receiving rx failed!");
             Ok(())
         });
     }
