@@ -214,6 +214,14 @@ pub enum LoraToMainCommand {
     TextGetBounds {
         uuid: u128,
     },
+    TextSetBounds {
+        uuid: u128,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        c: String,
+    },
     SoundPlay {
         uuid: u128,
     },

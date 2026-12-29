@@ -38,6 +38,7 @@ function lora.load()
     })
 
     TextOne = lora.new.text("Beans are scrumptious\nand inedible", { 100, 100 }, nil, 14, 0xFFFFFFFF, "both", "right")
+    print(TextOne.bounds.x, TextOne.bounds.y, TextOne.bounds.w, TextOne.bounds.h)
 end
 
 function lora.resized(x, y)

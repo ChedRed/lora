@@ -18,21 +18,27 @@ impl UserData for LoraTextRef {
             that.tx
                 .send(LoraToMainCommand::TextGetBounds { uuid: that.uuid })
                 .expect("Sending TextGetBounds tx command failed!");
-            let mut real_position: [f32; 2] = [0., 0.];
+            let mut real_bounds: [i32; 4] = [0, 0, 0, 0];
             match that.rx.recv().unwrap() {
-                MainToLoraCommand::ReturnObjectGetWorld { position } => {
-                    real_position = position;
+                MainToLoraCommand::ReturnTextGetBounds { bounds } => {
+                    real_bounds = bounds;
                 }
                 _ => {}
             }
 
             let store = lua.create_table().unwrap();
             store
-                .raw_set("x", real_position[0])
+                .raw_set("x", real_bounds[0])
                 .expect("Setting x component of lua table failed!");
             store
-                .raw_set("y", real_position[1])
+                .raw_set("y", real_bounds[1])
                 .expect("Setting y component of lua table failed!");
+            store
+                .raw_set("w", real_bounds[2])
+                .expect("Setting w component of lua table failed!");
+            store
+                .raw_set("h", real_bounds[3])
+                .expect("Setting h component of lua table failed!");
 
             let mt = lua.create_table()?;
 
@@ -46,15 +52,18 @@ impl UserData for LoraTextRef {
                 "__newindex",
                 lua.create_function(
                     // for SET
-                    move |_, (this, key, value): (Table, String, f32)| {
+                    move |_, (this, key, value): (Table, String, i32)| {
                         this.raw_set(key.clone(), value)?;
-                        let x = this.raw_get::<f32>("x").unwrap_or_default();
-                        let y = this.raw_get::<f32>("y").unwrap_or_default();
-                        tx2.send(LoraToMainCommand::ObjectSetWorld {
-                            parent_uuid: that.uuid,
+                        let x = this.raw_get::<i32>("x").unwrap_or_default();
+                        let y = this.raw_get::<i32>("y").unwrap_or_default();
+                        let w = this.raw_get::<i32>("w").unwrap_or_default();
+                        let h = this.raw_get::<i32>("h").unwrap_or_default();
+                        tx2.send(LoraToMainCommand::TextSetBounds {
                             uuid: that.uuid,
                             x,
                             y,
+                            w,
+                            h,
                             c: key,
                         })
                         .expect("Sending ObjectSetWorld tx command failed!");

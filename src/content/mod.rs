@@ -1230,6 +1230,35 @@ impl Engine {
                     .send(MainToLoraCommand::ReturnTextGetBounds { bounds })
                     .expect("Sending ReturnTextGetBounds tx command failed!");
             }
+            LoraToMainCommand::TextSetBounds {
+                uuid,
+                x,
+                y,
+                w,
+                h,
+                c,
+            } => {
+                let text: &mut LoraText = self.lora_texts.get_mut(&uuid).unwrap();
+                let mut bounds = text.bounds;
+
+                if c.contains("x") {
+                    bounds.left = x;
+                }
+                if c.contains("y") {
+                    bounds.left = y;
+                }
+                if c.contains("w") {
+                    bounds.left = w;
+                }
+                if c.contains("h") {
+                    bounds.left = h;
+                }
+
+                text.bounds = bounds;
+                self.lora_rtrn
+                    .send(MainToLoraCommand::Return)
+                    .expect("Sending Return tx for ObjectForce failed!")
+            }
             LoraToMainCommand::SoundPlay { uuid } => {
                 let sound: &LoraSound = self.lora_sounds.get(&uuid).unwrap();
                 self.sink.mixer().add(sound.source.clone());

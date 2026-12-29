@@ -571,11 +571,14 @@ impl ApplicationHandler for App {
                 superstate.resize(size);
             }
             WindowEvent::KeyboardInput { event, .. } => {
+                #[cfg(not(target_arch = "wasm32"))]
                 let newtext: String = event
                     .key_without_modifiers()
                     .to_text()
                     .unwrap_or_else(|| "NONE")
                     .to_string();
+                #[cfg(target_arch = "wasm32")]
+                let newtext: String = event.text.as_deref().unwrap_or_else(|| "NONE").to_string();
                 superstate.keyboard_inputs(newtext, event.state.is_pressed());
             }
             WindowEvent::MouseInput { state, button, .. } => {
