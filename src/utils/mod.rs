@@ -239,7 +239,7 @@ pub enum MainToLoraCommand {
     ReturnObjectGetWorld { position: [f32; 2] },
     ReturnObjectGetMotion { motion: [f32; 3] },
     ReturnObjectGetAngle { angle: f32 },
-    ReturnTextGetBounds { bounds: Option<[i32; 4]> },
+    ReturnTextGetBounds { bounds: [i32; 4] },
     Return,
 }
 

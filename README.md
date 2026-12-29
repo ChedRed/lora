@@ -24,16 +24,17 @@ Functions with '=' or '-' are implemented, with '-' meaning untested.
 [ ] lora.get.camera.scale() -> table[w: number, h: number]
 
 [=] lora.new.border(points: [number[]]) -> lora.Border
-[=] lora.new.image(image: string, scale: number) -> lora.Shape
-[=] lora.new.shape(type: string("rectangle"|"triangle"), w: number, h: number, color: number[]) -> lora.Shape
-[=] lora.new.mesh(vertices: [number[]], indices: int[] | nil) -> lora.Shape
-[=] lora.new.collider(shape: lora.Shape, collision: string("static"|"diaxial"|"dynamic")) -> lora.Collider
+[|] lora.new.image(image: string, scale: number) -> lora.Image
+[|] lora.new.shape(type: string("box"|"ball"|"capsule"), w: number, h: number, color: number[]) -> lora.Shape
+[|] lora.new.hull(vertices: [number[]], indices: int[] | nil) -> lora.Shape
+[|] lora.new.mesh(vertices: [number[]], indices: [int[]] | nil) -> lora.Shape
+[|] lora.new.collider(shape: lora.Shape, collision: string("static"|"diaxial"|"dynamic")) -> lora.Collider
 [=] lora.new.spawner(shape: lora.Shape | nil, collider: lora.Collider | nil) -> lora.Spawner
 [=] lora.new.sound(sound: string) -> lora.Sound
 [-] lora.new.text(text: string, position: table[x: number, y: number], bounds: table[up: number, down: number, left: number, right: number] | nil, size: f32, color: u32, wrap: "word"|"char"|"both" | nil, align: "left"|"center"|"right"|"justified"|"end" | nil) -> lora.Text
 lora.new.network.client()
 
-[=] lora.draw.line(x1: number, y1: number, x2: number, y2: number, color: number[]) -> nil
+[|] lora.draw.line(x1: number, y1: number, x2: number, y2: number, color: number[]) -> nil
 [=] lora.draw.circle(x: number, y: number, radius: number, color: number[]) -> nil
 [=] lora.draw.rect(x: number, y: number, w: number, h: number, r: number, color: number[]) -> nil
 
@@ -112,6 +113,13 @@ lora.Network.client() -> ?
 
 ```
 TODO:
+
+- Organize TODO section
+0. Use colliders
+1. Fix text
+2. Image -> Image and Sprite separately
+
+
 - Verify traits (Clone, Copy, etc.)
 - Enforce at least one physics tick before rendering, unless lora.update is not present
 - Add the rest of the functions ([=] and [-] means fully implemented, but [-] is untested/able)
@@ -140,7 +148,6 @@ TODO:
   - Sprite uses image (slice)
   - Make image immediately renderable
 
-- Organize TODO section
 - Make filer search platform-specific locations for .lora when filepath is not provided
 - Make sure to Render only if any primitive drawing function is called
 - Make sure to update and render objects if objects EXIST

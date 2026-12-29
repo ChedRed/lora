@@ -1,5 +1,5 @@
-use glyphon::{Cache, FontSystem, SwashCache, TextAtlas, TextRenderer, Viewport};
-use wgpu::TextureFormat;
+use glyphon::{Cache, FontSystem, SwashCache, TextArea, TextAtlas, TextRenderer, Viewport};
+use wgpu::{RenderPass, TextureFormat};
 
 pub struct FontGod {
     pub cache: Cache,
@@ -32,5 +32,34 @@ impl FontGod {
             viewport,
             renderer,
         }
+    }
+
+    pub fn render(
+        &mut self,
+        renderpass: &mut RenderPass,
+        items: Vec<TextArea>,
+        ctx: &mut crate::Parameters,
+    ) {
+        self.viewport.update(
+            &ctx.queue,
+            glyphon::Resolution {
+                width: ctx.size.width,
+                height: ctx.size.height,
+            },
+        );
+        self.renderer
+            .prepare(
+                &ctx.device,
+                &ctx.queue,
+                &mut self.fonts,
+                &mut self.atlas,
+                &self.viewport,
+                items.into_boxed_slice(),
+                &mut self.swash,
+            )
+            .expect("FontGod preparing failed!");
+        self.renderer
+            .render(&self.atlas, &self.viewport, renderpass)
+            .expect("FontGod rendering failed!");
     }
 }

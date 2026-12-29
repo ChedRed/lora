@@ -436,48 +436,23 @@ impl Engine {
         scale: f32,
         ctx: &mut crate::Parameters,
     ) {
-        let tempfonts = &mut self.fontgod.fonts;
-        let tempatlas = &mut self.fontgod.atlas;
-        let tempswash = &mut self.fontgod.swash;
-
-        self.fontgod.viewport.update(
-            &ctx.queue,
-            glyphon::Resolution {
-                width: ctx.size.width,
-                height: ctx.size.height,
-            },
-        );
-        let tempviewport = &mut self.fontgod.viewport;
-
         let mut finalitems: Vec<TextArea> = Vec::new();
-        for item in self.lora_texts.iter() {
+        for item in self.lora_texts.iter_mut() {
+            item.1
+                .buffer
+                .set_size(Some(ctx.size.width as f32), Some(ctx.size.height as f32));
             finalitems.push(TextArea {
                 buffer: &item.1.buffer,
                 left: item.1.position[0],
                 top: item.1.position[1],
                 scale,
-                bounds: item.1.bounds.unwrap(),
+                bounds: item.1.bounds,
                 default_color: item.1.color,
                 custom_glyphs: &[],
             });
         }
 
-        self.fontgod
-            .renderer
-            .prepare(
-                &ctx.device,
-                &ctx.queue,
-                tempfonts,
-                tempatlas,
-                tempviewport,
-                finalitems.into_boxed_slice(),
-                tempswash,
-            )
-            .expect("FontGod preparing failed!");
-        self.fontgod
-            .renderer
-            .render(tempatlas, tempviewport, renderpass)
-            .expect("FontGod rendering failed!");
+        self.fontgod.render(renderpass, finalitems, ctx);
     }
 
     pub fn exit(&mut self, ctx: &mut crate::Parameters) {
@@ -1243,17 +1218,13 @@ impl Engine {
                     .expect("Sending Return tx for ObjectToggle failed!");
             }
             LoraToMainCommand::TextGetBounds { uuid } => {
-                let mut bounds: Option<[i32; 4]> = None;
-
                 let text = self.lora_texts.get(&uuid).unwrap();
-                if let Some(real_bounds) = text.bounds {
-                    bounds = Some([
-                        real_bounds.top,
-                        real_bounds.bottom,
-                        real_bounds.left,
-                        real_bounds.right,
-                    ]);
-                }
+                let bounds: [i32; 4] = [
+                    text.bounds.top,
+                    text.bounds.bottom,
+                    text.bounds.left,
+                    text.bounds.right,
+                ];
 
                 self.lora_rtrn
                     .send(MainToLoraCommand::ReturnTextGetBounds { bounds })

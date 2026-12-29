@@ -114,7 +114,7 @@ Lora = {
         id = 0,
         text = "",
         position = { x = 0, y = 0 },
-        bounds = { up = 0, down = 0, left = 0, right = 0 },
+        bounds = { up = 0, down = 0, left = 0, right = 0 } | nil,
         size = 0,
         color = 0x0,
         wrap = nil,

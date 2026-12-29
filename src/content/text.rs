@@ -80,7 +80,7 @@ pub struct LoraText {
     pub size: f32,
     pub color: Color,
     pub position: [f32; 2],
-    pub bounds: Option<TextBounds>,
+    pub bounds: TextBounds,
     pub wrap: u8,  // 0x000: none (undef), 0x001: word, 0x010: char, 0x011: both
     pub align: u8, // 0x000: left (undef), 0x001: center, 0x010: right, 0x011: justified, 0x100: end
 }
@@ -97,21 +97,33 @@ impl LoraText {
         align: u8,
     ) -> Self {
         let mut buffer = Buffer::new(&mut fontgod.fonts, Metrics::relative(size, 1.)); // TODO: Allow wrap and line height to be defined
+        let alignment = match align {
+            1 => Align::Center,
+            2 => Align::Right,
+            3 => Align::Justified,
+            4 => Align::End,
+            _ => Align::Left,
+        };
+
         buffer.set_text(
             text.as_str(),
-            &Attrs::new().family(glyphon::Family::SansSerif),
-            glyphon::Shaping::Basic,
-            Some(Align::Left),
+            &Attrs::new()
+                .family(glyphon::Family::SansSerif)
+                .weight(glyphon::Weight::NORMAL),
+            glyphon::Shaping::Advanced,
+            Some(alignment),
         );
 
-        let mut bounds = Some(TextBounds::default());
+        buffer.shape_until_scroll(&mut fontgod.fonts, false);
+
+        let mut bounds = TextBounds::default();
         if let Some(prebounds) = text_bounds {
-            bounds = Some(TextBounds {
+            bounds = TextBounds {
                 left: prebounds[0] as i32,
                 top: prebounds[1] as i32,
                 right: prebounds[2] as i32,
                 bottom: prebounds[3] as i32,
-            })
+            };
         }
 
         let color = Color { 0: color };
