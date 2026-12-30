@@ -25,14 +25,6 @@ use crate::utils::GPUPrimitives;
     long_about = "A rust-based framework that allows you to create any game in Lua with the lora API!"
 )]
 pub struct Args {
-    #[arg(
-        short,
-        long,
-        help = "Enable test mode",
-        long_help = "Enables testing for github actions.\nWhen enabled, exits at the end of lora.render() and will require all lora functions to be present in lua code."
-    )]
-    test: bool,
-
     #[arg(short, long, help = "Enable verbose output")]
     verbose: bool,
 
@@ -443,8 +435,6 @@ impl State {
     }
 
     fn render(&mut self) {
-        self.current_time = chrono::Utc::now();
-
         let surface_texture = self.surface.get_current_texture();
 
         let pretexture_view = match surface_texture {
@@ -521,6 +511,7 @@ impl State {
         self.ep.queue.present(pretexture_view);
 
         self.last_time = self.current_time;
+        self.current_time = chrono::Utc::now();
     }
 
     fn exit(&mut self) {
@@ -561,11 +552,6 @@ impl ApplicationHandler for App {
             WindowEvent::RedrawRequested => {
                 superstate.render();
                 superstate.get_window().request_redraw();
-                if superstate.argus.test {
-                    infoln("Closing application after successful test...");
-                    superstate.exit();
-                    event_loop.exit();
-                }
             }
             WindowEvent::Resized(size) => {
                 superstate.resize(size);
